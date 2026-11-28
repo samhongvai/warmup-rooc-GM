@@ -32,8 +32,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   var json='/*O_o*/\ngoogle.visualization.Query.setResponse('+JSON.stringify(gv)+');';
   function resp(u){
     u=String(u&&u.url?u.url:u);
-    if(u.indexOf('sheet=Web_Members')>=0&&u.indexOf('out:json')>=0)return json;
-    return u.indexOf('out:csv')>=0?'':json.replace(/"rows":\[.*\]\}\}/,'"rows":[]}}');
+    if((u.indexOf('sheet=Web_Members')>=0||u.indexOf('/api/data/Web_Members')>=0)&&(u.indexOf('out:json')>=0||u.indexOf('fmt=json')>=0))return json;
+    return (u.indexOf('out:csv')>=0||u.indexOf('fmt=csv')>=0)?'':json.replace(/"rows":\[.*\]\}\}/,'"rows":[]}}');
   }
   window.fetch=function(u){return Promise.resolve(new Response(resp(u),{status:200}))};
   try{navigator.sendBeacon=function(){return true}}catch(e){}
@@ -2206,7 +2206,27 @@ let _aucAdjust={},_aucAdjRow=null,_aucAppliedKey=null,_aucUserEdited=false,_admW
    เบราว์เซอร์กับ CDN ของ Google จึงไม่คืนของเก่าที่แคชไว้ */
 let _bust='';
 const bust=u=>_bust?u+'&nocache='+_bust:u;
-const mkUrl=s=>bust(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(s)}`);
+/* Wave 4 I (29 พ.ย. 69) ล็อกข้อมูล: เว็บอ่านข้อมูลผ่าน Worker /api/data/<แท็บ> (ต้องมีโทเค็นเข้าสู่ระบบ + สมาชิก ACTIVE) แทนการอ่านชีทสาธารณะตรง
+   ?fmt=json = รูปแบบ gviz JSON (Web_Members) · ไม่ระบุ = CSV · หน้าแอดมินใช้โทเค็นที่ Members doGet ส่งมาในธง (dataTok)
+   Worker ล่ม (5xx/ต่อไม่ติด) → ถอยไปอ่านชีทตรงแบบเดิมชั่วคราว (หลังปิดการแชร์ชีทแล้วจะได้หน้าล็อกอินของ Google แทน = ไม่รั่ว) · 401/403 ไม่ถอย */
+const WK_DATA='https://warmup-discord.sdmmaruko.workers.dev/api/data/';
+const gvizUrl=s=>bust(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(s)}`);
+const mkUrl=s=>WK_DATA+encodeURIComponent(s)+'?fmt=json';
+function dataTok_(){
+  try{ if(typeof ADMIN!=='undefined'&&ADMIN&&ADMIN.dataTok)return String(ADMIN.dataTok); }catch(e){}
+  try{ return localStorage.getItem('warmup_auth_v1')||''; }catch(e){ return ''; }
+}
+async function wfetch(u){
+  u=String(u);
+  if(u.indexOf(WK_DATA)!==0)return fetch(u);
+  const m=/\/api\/data\/([^?]+)\?fmt=(json|csv)/.exec(u); const tab=m?decodeURIComponent(m[1]):'', json=!!m&&m[2]==='json';
+  const tk=dataTok_();
+  try{
+    const r=await fetch(u+(_bust?'&nocache='+_bust:''),{headers:tk?{authorization:'Bearer '+tk}:{}});
+    if(r.status<500)return r;
+  }catch(e){}
+  return fetch(json?gvizUrl(tab):gvizUrlA(tab));
+}
 /* ค่าเริ่มต้นของเพดานรางวัล — ถ้าอ่านแท็บ Config จากชีทได้ จะถูกทับด้วยค่าจากชีท */
 const CFG={max_card:1,max_white:4,max_red:7};
 const CLASS_TYPE={'High Priest':'Support','Minstrel':'Support','Gypsy':'Support','Biochemist':'All Rounder','Summoner':'All Rounder','Lord Knight':'All Rounder','Paladin':'All Rounder','Mastersmith':'All Rounder','Professor':'Attack (DPS)','High Wizard':'Attack (DPS)','Sniper':'Attack (DPS)','Stalker':'Attack (DPS)','Rebellion':'Attack (DPS)','Champion':'Attack (DPS)','Assassin Cross':'Attack (DPS)'};
@@ -2371,7 +2391,7 @@ async function loadData(){
   };
   try{
     const parse=t=>{const s=t.indexOf('{'),e=t.lastIndexOf('}');return JSON.parse(t.slice(s,e+1))};
-    const mr=await fetch(mkUrl('Web_Members')).then(r=>r.text());
+    const mr=await wfetch(mkUrl('Web_Members')).then(r=>r.text());
     const mj=parse(mr);
     const cols=mj.table.cols.map(c=>(c.label||'').toLowerCase().replace(/\s+/g,'_'));
     const idxOf=(k)=>cols.findIndex(c=>c===k);
@@ -2406,7 +2426,7 @@ async function loadData(){
        changed_on = วันที่เปลี่ยนตัว (นัดแรกที่มีแต่ตัวใหม่) เว้นว่างได้
        ยังไม่มีแท็บนี้ก็ไม่เป็นไร เว็บทำงานต่อได้ตามปกติ */
     try{
-      const ar=parseGviz(await fetch(mkUrlA('Alias')).then(r=>r.text()));
+      const ar=parseGviz(await wfetch(mkUrlA('Alias')).then(r=>r.text()));
       const g=(o,k)=>String(o[k]==null?'':o[k]).trim();
       _alias=ar.map(o=>{const on=g(o,'changed_on').slice(0,10);return {old:g(o,'old_name'),id:g(o,'character_id'),nid:g(o,'new_id'),on:/^\d{4}-\d{2}-\d{2}$/.test(on)?on:''}}).filter(a=>a.old);
     }catch(e){ _alias=[]; }
@@ -2932,7 +2952,7 @@ function qParse_(rows){
 }
 async function loadQuota_(){
   try{
-    const rows=parseGviz(await fetch(mkUrlA('Class_Quota')).then(r=>r.text()));
+    const rows=parseGviz(await wfetch(mkUrlA('Class_Quota')).then(r=>r.text()));
     const q=qParse_(rows);
     if(window.__DEMO__&&!q.has){ Q_NAMES.forEach((c,i)=>{ ['GL','OR'].forEach(b=>{ q.t[b].Main[c]=2+(i%3); q.t[b].Sub[c]=2+((i+1)%3); }); }); q.has=true; }
     _quota=q;
@@ -3009,7 +3029,7 @@ async function penInit_(){
     _penLoading=true;
     try{
       if(_ruRows===null&&!_ruLoading){ try{ await ruLoad_(false) }catch(e){} }
-      const rows=parseGviz(await fetch(mkUrlA('Penalty_Ledger')).then(r=>r.text()));
+      const rows=parseGviz(await wfetch(mkUrlA('Penalty_Ledger')).then(r=>r.text()));
       /* ชื่อแท็บผิด gviz คืนแท็บแรกแทน → ต้องมีหัวที่ถูกต้องเท่านั้น */
       _penRows=rows.length&&!('offences' in rows[0]&&'owed' in rows[0])?false:rows;
     }catch(e){ _penRows=false; }
@@ -3823,7 +3843,8 @@ async function searchMain(){
 /* เลิกใช้ AUCTION_SHEET_ID — แต่ละแท็บดูไฟล์ต้นทางจาก TAB_SRC ข้างบน */
 /* ดึงเป็น CSV ไม่ใช่ JSON — gviz JSON เดาชนิดคอลัมน์จากค่าแรกที่ไม่ว่าง
    คอลัมน์ที่ปนข้อความกับตัวเลข (เช่น rank ใน Rewards_Ref) จะถูกทิ้งเป็น null เงียบๆ */
-const mkUrlA=s=>bust(`https://docs.google.com/spreadsheets/d/${TAB_SRC[s]||SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(s)}`+(TAB_RANGE[s]?`&range=${TAB_RANGE[s]}`:''));
+const gvizUrlA=s=>bust(`https://docs.google.com/spreadsheets/d/${TAB_SRC[s]||SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(s)}`+(TAB_RANGE[s]?`&range=${TAB_RANGE[s]}`:''));
+const mkUrlA=s=>WK_DATA+encodeURIComponent(s)+'?fmt=csv'+(TAB_RANGE[s]?`&range=${TAB_RANGE[s]}`:'');
 
 /* แกะ CSV เอง เพราะ field อาจมี comma อยู่ในเครื่องหมายคำพูด เช่น "3,000" ที่มีจริงใน GL_Log */
 function parseCsvRows(text){
@@ -3877,7 +3898,7 @@ async function loadAuctionData(){
   if(_aucLoadPromise)return _aucLoadPromise;
   _aucLoadPromise=(async()=>{
     const get=async(tab)=>{
-      try{return parseGviz(await fetch(mkUrlA(tab)).then(r=>r.text()))}
+      try{return parseGviz(await wfetch(mkUrlA(tab)).then(r=>r.text()))}
       catch(e){console.warn('โหลด',tab,'ไม่สำเร็จ',e);return []}
     };
     const [q,hl,rw,wl,cf,aj,spd,ast]=await Promise.all([
@@ -3918,7 +3939,7 @@ async function loadQueueArchive(){
   if(_aucArchiveLoadPromise)return _aucArchiveLoadPromise;
   _aucArchiveLoadPromise=(async()=>{
     try{
-      const rows=parseGviz(await fetch(mkUrlA('Queue_Archive')).then(r=>r.text()));
+      const rows=parseGviz(await wfetch(mkUrlA('Queue_Archive')).then(r=>r.text()));
       _aucQueueArchive=rows.map(r=>({...r,queue_date:normDate(r.queue_date),drawn_date:normDate(r.drawn_date)}));
     }catch(e){console.warn('โหลด Queue_Archive ไม่สำเร็จ',e);_aucQueueArchive=[]}
     _aucArchiveLoaded=true;_aucArchiveLoadPromise=null;
@@ -5548,7 +5569,7 @@ async function loadWarData(){
   if(_warLoadPromise)return _warLoadPromise;
   _warLoadPromise=(async()=>{
     const get=async(tab)=>{
-      try{return parseGviz(await fetch(mkUrlA(tab)).then(r=>r.text()))}
+      try{return parseGviz(await wfetch(mkUrlA(tab)).then(r=>r.text()))}
       catch(e){console.warn('โหลด',tab,'ไม่สำเร็จ',e);return []}
     };
     const [gl,orr,gs,at,lv]=await Promise.all([get('GL_Log'),get('OR_Rank'),get('GL_Score'),get('Attend_Log'),get('Leave_Log')]);
@@ -5624,7 +5645,7 @@ function loadWarClass_(force){
   _wcState='loading'; _wcWhy='';
   _wcPromise=(async()=>{
     try{
-      const r=await fetch(mkUrlA('War_Class'));
+      const r=await wfetch(mkUrlA('War_Class'));
       if(!r.ok)throw new Error('HTTP '+r.status);
       const t=await r.text();
       if(/^\s*<(!doctype|html)/i.test(t))throw new Error('ได้หน้าเข้าสู่ระบบแทนข้อมูล');
@@ -6120,7 +6141,7 @@ async function ruLoad_(force){
   if(_ruLoading)return; _ruLoading=true;
   try{
     if(force)_bust=String(Date.now());
-    const rows=parseGviz(await fetch(mkUrlA('Rules')).then(r=>r.text()));
+    const rows=parseGviz(await wfetch(mkUrlA('Rules')).then(r=>r.text()));
     _ruRows=rows.map(r=>({category:String(r.category||'').trim(),group:String(r.group||'').trim(),order:Number(r.order)||0,text:String(r.text||'').trim(),tag:String(r.tag||'').trim()})).filter(r=>r.category&&r.text).sort((a,b)=>a.order-b.order);
   }catch(e){ if(_ruRows===null)_ruRows=[]; }
   _ruLoading=false; renderRules();
@@ -6710,7 +6731,7 @@ async function loadCalEvents(){
   if(_calEventsLoaded)return;
   if(_calEventsPromise)return _calEventsPromise;
   _calEventsPromise=(async()=>{
-    try{ _calEventsRaw=parseGviz(await fetch(mkUrlA('Events')).then(r=>r.text())) }
+    try{ _calEventsRaw=parseGviz(await wfetch(mkUrlA('Events')).then(r=>r.text())) }
     catch(e){ console.warn('โหลด Events ไม่สำเร็จ',e); _calEventsRaw=[] }
     /* 24 พ.ย.: วันงดวอ (แท็บ Rules · config · no_war) ต้องรู้ก่อนวาดปฏิทิน */
     if(_ruRows===null&&!_ruLoading){ try{ await ruLoad_(false) }catch(e){} }
