@@ -2715,7 +2715,7 @@ function rpDraw_(){
     h+='<div style="font-size:12px;color:var(--muted);margin:8px 0 4px">คำขอเปลี่ยนตัว (/switch) '
       +sws.length+' รายการ — กดรับแล้วระบบย้ายเจ้าของ ย้ายที่นั่งตี้ ตั้งตัวเดิมตามที่เลือก และลงประวัติให้ในครั้งเดียว</div>';
     h+=sws.map((r,i)=>{
-      const mt=r.mode==='retire'?'เลิกเล่น (Archived)':'ตัวเด็ก (Alt)';
+      const mt=r.mode==='retire'?'เลิกเล่น (Archived)':'ตัวรอง (Alt)';
       return '<div style="font-size:12px;margin-bottom:8px">'
         +'<code>'+esc(r.user)+'</code> · '+esc(r.fromName)+' ('+esc(r.from)+') → <b>'+esc(r.name)+'</b> ('+esc(r.id)+')'
         +' · ตัวเดิม: '+mt
@@ -2728,7 +2728,7 @@ function rpDraw_(){
 }
 async function rpSwApprove(i){
   const r=((_rp&&_rp.switches)||[])[i]; if(!r)return;
-  const mt=r.mode==='retire'?'เลิกเล่น (Archived)':'เป็นตัวเด็ก (Alt)';
+  const mt=r.mode==='retire'?'เลิกเล่น (Archived)':'เป็นตัวรอง (Alt)';
   if(!confirm('รับคำขอเปลี่ยนตัว\n'+r.user+': '+r.fromName+' → '+r.name+'\nตัวเดิม'+mt+'\nที่นั่งตี้ของตัวเดิมจะย้ายมาให้ตัวใหม่ ใช่ไหม'))return;
   admBusy_(true); toast('กำลังเปลี่ยนตัว… (10–20 วินาที)');
   try{
@@ -2860,11 +2860,11 @@ function maDraw_(){
   const sm=(_ma.gl==='Summoner'||_ma.or==='Summoner');
   sh.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="เพิ่มสมาชิก">'
    +'<h3>เพิ่มสมาชิก</h3><div class="sub">เพิ่มแถวใหม่ต่อท้ายเท่านั้น ไม่แตะข้อมูลเดิม · เสร็จแล้วชื่อขึ้นให้เลือกจัดตี้ได้ทันที</div>'
-   +'<div class="seg">'+['ACTIVE','WAITLIST','ALT'].map(x=>'<button type="button" class="'+(st===x?'on':'')+'" onclick="maSt(\''+x+'\')">'+(x==='ALT'?'ตัวเด็ก (ALT)':x==='ACTIVE'?'ตัวหลัก (ACTIVE)':'รอคิว (WAITLIST)')+'</button>').join('')+'</div>'
-   +(alt?'<label>ตัวหลักของตัวเด็กนี้</label><select id="ma-main">'+'<option value="">เลือกตัวหลัก (ACTIVE)</option>'+mains.map(r=>'<option value="'+esc_(r.character_id)+'"'+(String(r.character_id)===String(_ma.main||'')?' selected':'')+'>'+esc_(r.character_name)+' · '+esc_(r.character_id)+'</option>').join('')+'</select>':'')
+   +'<div class="seg">'+['ACTIVE','WAITLIST','ALT'].map(x=>'<button type="button" class="'+(st===x?'on':'')+'" onclick="maSt(\''+x+'\')">'+(x==='ALT'?'ตัวรอง (ALT)':x==='ACTIVE'?'ตัวหลัก (ACTIVE)':'รอคิว (WAITLIST)')+'</button>').join('')+'</div>'
+   +(alt?'<label>ตัวหลักของตัวรองนี้</label><select id="ma-main">'+'<option value="">เลือกตัวหลัก (ACTIVE)</option>'+mains.map(r=>'<option value="'+esc_(r.character_id)+'"'+(String(r.character_id)===String(_ma.main||'')?' selected':'')+'>'+esc_(r.character_name)+' · '+esc_(r.character_id)+'</option>').join('')+'</select>':'')
    +'<label>ชื่อตัวละคร</label><input id="ma-name" value="'+v('name')+'" maxlength="40" autocomplete="off">'
    +'<label>รหัสตัวละคร'+(alt?' (ไม่บังคับ)':' (ตัวเลข 5–7 หลัก)')+'</label><input id="ma-id" inputmode="numeric" value="'+v('id')+'" autocomplete="off">'
-   +(alt?'<div class="hint">ไม่ใส่ ระบบตั้งรหัสภายในให้ (ALT-0001…) · ตัวเด็กใช้บัญชี Discord เดียวกับตัวหลัก</div>':'')
+   +(alt?'<div class="hint">ไม่ใส่ ระบบตั้งรหัสภายในให้ (ALT-0001…) · ตัวรองใช้บัญชี Discord เดียวกับตัวหลัก</div>':'')
    +'<div class="row2"><div><label>อาชีพ GL</label><select id="ma-gl" onchange="maRead_();maDraw_()">'+opt(MA_CLS,_ma.gl,'เลือก')+'</select></div>'
    +'<div><label>อาชีพ OR</label><select id="ma-or" onchange="maRead_();maDraw_()">'+opt(MA_CLS,_ma.or,'เหมือน GL')+'</select></div></div>'
    +(sm?'<label>สาย Summoner</label><select id="ma-build"><option value="">ยังไม่ระบุ</option><option'+(_ma.build==='ATK'?' selected':'')+'>ATK</option><option'+(_ma.build==='MATK'?' selected':'')+'>MATK</option></select>':'')
