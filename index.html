@@ -1763,6 +1763,15 @@ body.pe2-dragging #pe2-bar{display:none!important}
 #pe2-sheet .none{color:var(--muted);font-size:13.5px;padding:18px 6px;line-height:1.7}
 #pe2-sheet .close{margin-top:10px;min-height:46px;border-radius:12px;border:1px solid var(--border2);background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
 </style>
+<style id="resp-29nov">
+/* 29 พ.ย. 69 responsive: ป้าย Discord ลอยไม่ทับท้ายหน้า + ป้ายเล็กบนมือถืออ่านง่ายขึ้น */
+body:has(#wgc) .main{padding-bottom:4.2rem!important}
+@media(max-width:480px){
+  #wgc{max-width:calc(100vw - 22px)}
+  .pm-tag,.field-tag,.au-fc-tag,.pc-away{font-size:10.5px!important}
+  .gf.gf-e,.k{font-size:11px!important}
+}
+</style>
 </head>
 <body>
 <button class="hamburger" id="hbg" onclick="toggleSidebar()">☰</button>
