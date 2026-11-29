@@ -4550,11 +4550,13 @@ function spreadCaps_(total,caps){
    #1 Ficelle = Guild Master · #2 ไข่เน่า = Commander (Elite) · #3 JOKER888 = Commander Subbattle
    ผูกด้วยรหัสตัวละคร เพราะในทะเบียนมี JOKER888 กับ J0KER888 (เลขศูนย์) ที่หน้าตาเกือบเหมือนกัน */
 var LO_DEFAULT_ID=['277423','535453','290526'];
-var LO_DEFAULT=['Ficelle','ไข่เน่า','JOKER888'];
+var LO_DEFAULT=['','ไข่เน่า','']; /* 29 พ.ย.: ช่อง 0 = Auction Admin คงที่ · ตัด Ficelle/JOKER888 (ออกกิลด์) ออกจากชื่อตั้งต้น */
 function loDefault_(k){
   var id=LO_DEFAULT_ID[k]; if(!id)return LO_DEFAULT[k]||'';
   var m=mIdx_().byId[id];
-  return (m&&m.ign)||LO_DEFAULT[k]||'';
+  /* 29 พ.ย.: ชื่อตั้งต้นใช้เฉพาะคนที่ยัง ACTIVE · ไม่เจอ/ออกกิลด์ = ว่าง ให้เลือกเอง */
+  if(m){var st=String(m.status||'').toUpperCase(); return (st==='ACTIVE'||st==='ABSENT')?(m.ign||''):'';}
+  return '';
 }
 var _loPick={}, _loDone={}, _loSkip={}, _loSlots=[], _loKey='';
 /* จำสถานะ Done / Skip / ชื่อที่เลือกของ Leftover ต่อวันวอ ในเบราว์เซอร์ (ไม่หายตอนรีเฟรช) */
@@ -4655,6 +4657,8 @@ function renderLeftover(){
   var loNames=(_aucAutoWar&&(String(_aucAutoWar.cross_server||'').trim()==='N'||new Date(_aucAutoWar.date+'T00:00:00').getDay()===0))?ghHelpersForDate_(_aucAutoWar.date):[]; /* 22 พ.ย.: วัน Overrun (อาทิตย์) ข้ามเซิร์ฟเสมอ แต่ Leftover ใช้ Auction Admin + ผู้ที่สุ่มพิเศษตามคิว · ห้ามตกไปชื่อตั้งต้น */
   /* R-088: วันในเซิร์ฟ — ช่อง 1-4 = ผู้ที่ถูกสุ่มพิเศษ · ช่อง 5 = Auction Admin (ป้ายคงที่ ไม่ผ่านการสุ่ม) · มีรายชื่อสุ่มแล้วเท่านั้น */
   /* ล็อกแถวแรก = Auction Admin เสมอ (ค่าไม่ดิ้น) ตามด้วยผู้ที่สุ่มได้เรียงตามคิว · ทุกบรรทัดต้องมีเจ้าของจากการสุ่ม ไม่มีช่องว่าง/ชื่อตั้งต้น */
+  /* 29 พ.ย.: ตัดคนออกกิลด์/ไม่ใช่ ACTIVE ออกจากรายชื่อสุ่ม */
+  if(typeof members!=='undefined'&&members&&members.length){ loNames=loNames.filter(function(n){var k=mKey_(String(n||'').trim(),''); return members.some(function(m){var st=String(m.status||'').toUpperCase(); return (st==='ACTIVE'||st==='ABSENT')&&mKey_(String(m.ign||'').trim(),'')===k}); }); }
   var loDrawn=loNames.length>0;
   if(loDrawn){ loNames=[GH_FIXED].concat(loNames); } /* จำนวนบรรทัดตามสูตรเพดาน (Auction Admin นับเป็นบรรทัดที่ 1) · คนสุ่มที่เกินเป็นตัวสำรองเมื่อมีคน Skip */
   /* คนสำรอง = คิวสุ่มพิเศษที่ยัง pending เรียงตามลำดับ · ข้ามคนที่ได้คิวหลักวันนี้ (กันซ้ำ) และคนที่อยู่ในรายชื่อแล้ว · ใช้เมื่อกด Skip */
@@ -4667,7 +4671,7 @@ function renderLeftover(){
       .map(function(r){return String(r.member_name).trim()})
       .filter(function(n){var k=mKey_(n,''); if(_in[k]||loGot_(dist,n))return false; _in[k]=1; return true});
   }
-  function loNameAt_(i){ if(i===0&&loDrawn)return GH_FIXED; if(_loPick[i]!=null)return _loPick[i]; if(loDrawn)return (i<loNames.length)?loNames[i]:(loRes[i-loNames.length]||''); return loNames[i]||loDefault_(i); }
+  function loNameAt_(i){ if(i===0)return GH_FIXED; if(_loPick[i]!=null)return _loPick[i]; if(loDrawn)return (i<loNames.length)?loNames[i]:(loRes[i-loNames.length]||''); return loNames[i]||loDefault_(i); }
   /* รายชื่อผู้รับ = ไล่ตามลำดับ ข้ามคนที่กด Skip จนครบจำนวนที่ต้องหาร (คนที่ Skip ยังแสดงให้เห็นเพื่อคืนได้)
      ไม่ใส่จำนวนคน = ระบบหาให้พอรับเศษหมดเหมือนเดิม · ต้องรู้ชื่อก่อน ถึงรู้ว่าคนนั้นรับเศษได้อีกเท่าไหร่
      (คนที่อยู่ในคิวรอบนี้แล้วเพดานเหลือน้อยกว่าคนอื่น) */
@@ -4724,7 +4728,7 @@ function renderLeftover(){
     }
     var ws=wp,rs=rp; wp+=wq; rp+=rq;
     var done=!!_loDone[k];
-    var sel=(k===0&&loDrawn)
+    var sel=(k===0)
       ? '<b>'+esc_(GH_FIXED)+'</b>'
       : ADMIN
       ? '<select class="lo-sel'+(name?'':' empty')+'" onchange="loPick('+k+',this.value)">'+loNameOpts_(name)+'</select>'
