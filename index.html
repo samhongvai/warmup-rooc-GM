@@ -3399,9 +3399,12 @@ function renderPartyBoard(){
   const editBtn='';
   const peTop=edSwitch_('เปิดอยู่ · แก้หัวตี้ ลา และย้ายคนได้')+(EDIT()?peTop_():'');
   const absList=sorted.map(p=>({p,names:pts[p].filter(isLeaveNote).map(x=>x.ign)})).filter(x=>x.names.length);
+  /* 29 พ.ย.: คนลาที่ไม่อยู่ตี้ใดเลยก็ต้องขึ้นว่าลา (เจ้าของสั่ง · บางทีเห็นว่าลาเลยไม่ใส่ตี้) */
+  const noPartyAbs=members.filter(m=>!m.party&&isLeaveNote(m)&&!/^(ARCHIVED|WAITLIST)$/i.test(String(m.status||'').trim())).map(x=>x.ign);
+  if(noPartyAbs.length)absList.push({p:null,names:noPartyAbs});
   const absTotal=absList.reduce((a,x)=>a+x.names.length,0);
   const absPanel=`<div class="abs-panel"><div class="abs-head"><span class="abs-ic">🌙</span><span class="abs-title">ลาวันนี้</span><span class="abs-count">${absTotal} คน</span></div>`+
-    (absTotal?`<div class="abs-rows">${absList.map(x=>`<div class="abs-row"><span class="abs-p">P${x.p}</span><span class="abs-names">${x.names.join(' · ')}</span></div>`).join('')}</div>`
+    (absTotal?`<div class="abs-rows">${absList.map(x=>`<div class="abs-row"><span class="abs-p">${x.p==null?'ไม่มีตี้':'P'+x.p}</span><span class="abs-names">${x.names.join(' · ')}</span></div>`).join('')}</div>`
              :`<div class="abs-empty">ไม่มีใครลา</div>`)+`</div>`;
   document.getElementById('party-content').innerHTML=peTop+
     `<div style="display:flex;justify-content:flex-end;margin-bottom:10px">${editBtn}</div>`+
