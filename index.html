@@ -6215,6 +6215,16 @@ function grSecs_(){
       if(room)groups.push({name:'ห้องวอ',rules:[room]});
       return Object.assign({},x,{groups:groups});
     }
+    if(x.id==='leave'){   /* ข้อความกฎลามาจากแท็บ Rules (category leave · group gl / pen / none) · Discord อ่านชุดเดียวกัน · ไม่ครบ = ข้อความสำรองใน GR_DATA */
+      const lv=g=>(_ruRows||[]).filter(r=>r.category==='leave'&&r.group===g).sort((a,b)=>a.order-b.order);
+      const gl=lv('gl'),pen=lv('pen'),none=lv('none');
+      if(!gl.length||!pen.length||!none.length)return x;
+      const rules=gl.map(r=>({html:ruMd_(r.text),tag:r.tag}));
+      rules.push({t:'หากไม่แจ้งลาในวัน Guild League / Guild Overrun',pen:pen.map(r=>{const a=r.text.split(' · ');return [a[0],a.slice(1).join(' · '),/เตะ/.test(r.text)];})});
+      none.forEach(r=>rules.push({t:tok_(r.text),tag:r.tag}));
+      const room=x.rules.find(r=>r.t&&r.t.indexOf('แจ้งลาในห้อง')===0); if(room)rules.push(room);
+      return Object.assign({},x,{rules:rules});
+    }
     if(x.id!=='auction')return x;
     const g=ruGroups_('auction'); return g.length?Object.assign({},x,{groups:g}):x;
   });
