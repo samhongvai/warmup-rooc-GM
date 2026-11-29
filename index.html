@@ -6171,7 +6171,7 @@ function ruCfg_(k){
 function tok_(t){return String(t==null?'':t).replace(/\{(leave_normal|leave_urgent|party_ready)\}/g,(m,k)=>ruCfg_(k));}
 /* ข้อความกฎตี้จากแท็บ Rules (เขียนแบบ markdown ของ Discord) → HTML: **หนา** · <#id> = ลิงก์ห้อง Discord */
 function ruMd_(t){
-  return esc_(tok_(t)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+  return esc_(tok_(String(t==null?'':t).replace(/ · ขอตี้ \*\*\{lead_(?:elite|sub)\}\*\*/g,''))).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
     .replace(/(Discord\s*)?&lt;#(\d{15,25})>/g,(m,d,id)=>'<a href="https://discord.com/channels/1485287241361129512/'+id+'" target="_blank" rel="noopener">'+(d?'Discord':'เปิดห้อง')+' ↗</a>');
 }
 function ruGroups_(cat){
