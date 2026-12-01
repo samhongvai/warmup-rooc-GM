@@ -187,7 +187,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
     show(function(c){c.appendChild(el('p',0,'กำลังตรวจสิทธิ์…'))});
     fetch(W+'/auth/me',{headers:{authorization:'Bearer '+t}}).then(function(r){
       if(r.status===401){setTok(null);gate();return}
-      return r.json().then(function(d){if(d&&d.ok&&d.allowed)ok(d);else if(d&&d.ok)status(d);else{gate()}});
+      return r.json().then(function(d){if(d&&d.ok&&d.allowed){if(d.admin){window.__WARMUP_ADMIN_W__=1;try{window.dispatchEvent(new Event('warmup-admin-w'))}catch(e){}}ok(d)}else if(d&&d.ok)status(d);else{gate()}});
     }).catch(function(){
       show(function(c){c.appendChild(el('h1',0,'ต่อระบบไม่ติด'));c.appendChild(el('p',0,'ตรวจสิทธิ์ไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง'));btn(c,'ลองใหม่',check)});
     });
@@ -2181,10 +2181,12 @@ const TAB_RANGE={GL_Log:'A:K',OR_Rank:'A:L',GL_Score:'A:Q',Attend_Log:'A:H',Leav
    ความปลอดภัยจริงอยู่ที่ deployment "Only myself" + ตรวจอีเมลซ้ำใน Admin.gs */
 /* Admin.gs แปะธงมาเป็นข้อความ JSON — ต้องแปลงก่อน ไม่งั้น ADMIN.prefs กับ ADMIN.email เป็น undefined
    ผลคือค่า zoom / ขนาดตัวอังกฤษ / ธีม ที่ส่งมากับลิงก์ถูกทิ้ง หน้าแอดมินจึงเล็กกว่าหน้าเว็บปกติ */
-const ADMIN=(()=>{const v=window.__WARMUP_ADMIN__; if(!v)return null;
+let ADMIN=(()=>{const v=window.__WARMUP_ADMIN__; if(!v)return window.__WARMUP_ADMIN_W__?{email:'',prefs:{},viaWorker:true}:null;
   if(typeof v==='object')return v;
   try{const o=JSON.parse(v); return (o&&typeof o==='object')?o:{email:'',prefs:{}};}
   catch(e){return {email:'',prefs:{}};}})();
+/* R-A (1 ธ.ค. 69) แอดมินบน GitHub Pages: Worker /auth/me บอก admin:true (ตรวจจาก Rules admin_ids) → เปิดเมนูแอดมิน · ปุ่มอ่านข้อมูลเรียก Worker /admin/call (ไม่ใช้ Apps Script) · ปุ่มบันทึกยังใช้หน้าแอดมินเดิมจนกว่าจะเปิดรุ่นถัดไป */
+window.addEventListener('warmup-admin-w',function(){ if(ADMIN)return; ADMIN={email:'',prefs:{},viaWorker:true}; try{ admInit_(); }catch(e){} try{ if(typeof sw==='function'&&typeof _currentPage!=='undefined'&&_currentPage)sw(_currentPage); }catch(e){} });
 /* โหมดแก้ไข — ปิดไว้เสมอตอนเปิดหน้า ปิดอยู่แล้วหน้าตาเท่ากับที่สมาชิกเห็น */
 let _edit=false;
 const EDIT=()=>!!(ADMIN&&_edit);
@@ -2207,6 +2209,15 @@ const SITE_URL='https://samhongvai.github.io/warmup-rooc-GM/';
 function admCall(fn){
   if(window.__DEMO__)return Promise.resolve(fn==='admRegPending'?{waitlist:[],moves:[],switches:[]}:null);
   const args=[].slice.call(arguments,1);
+  if(typeof google==='undefined'||!google.script){
+    let tk=''; try{ tk=localStorage.getItem('warmup_auth_v1')||''; }catch(e){}
+    return fetch('https://warmup-discord.sdmmaruko.workers.dev/admin/call',{method:'POST',headers:{authorization:'Bearer '+tk},body:JSON.stringify({fn:fn,args:args})})
+      .then(r=>r.json().catch(()=>null).then(j=>{
+        if(j&&j.ok)return j.result;
+        const why=j&&j.reason==='fn_not_allowed'?'ปุ่มนี้ยังไม่เปิดบนหน้านี้ (รุ่นอ่านอย่างเดียว) · ใช้หน้าแอดมินเดิมไปก่อน':(j&&(j.err||j.reason))||('HTTP '+r.status);
+        throw why;
+      }));
+  }
   return new Promise((res,rej)=>{
     google.script.run.withSuccessHandler(res)
       .withFailureHandler(e=>rej(e&&e.message?e.message:String(e)))[fn].apply(null,args);
@@ -5558,6 +5569,14 @@ async function admPrevWarn_(){
 }
 function admInit_(){
   const link=document.getElementById('adm-link'), t=document.getElementById('adm-link-t');
+  if(ADMIN&&ADMIN.viaWorker){   /* R-A: แอดมินบน GitHub Pages (อ่านอย่างเดียว) · ไม่รันงานเขียนอัตโนมัติ (archive/ข้ามคนออก) ไม่เปลี่ยนลิงก์ */
+    document.body.classList.add('is-admin');
+    const nq=document.getElementById('nav-quota'); if(nq)nq.style.display=''; const ns=document.getElementById('nav-stats'); if(ns)ns.style.display=''; const ncf=document.getElementById('nav-config'); if(ncf)ncf.style.display='';
+    const rb=document.getElementById('adm-ribbon');
+    setTimeout(admPrevWarn_,2500);
+    if(rb)rb.innerHTML='<div class="adm-rib"><span>🟢 <b>โหมดแอดมิน (อ่านอย่างเดียว)</b></span><span style="color:var(--faint);font-size:12px">ปุ่มบันทึกยังใช้หน้าแอดมินเดิมไปก่อน</span></div>';
+    return;
+  }
   if(ADMIN){
     document.body.classList.add('is-admin');
     const nq=document.getElementById('nav-quota'); if(nq)nq.style.display=''; const ns=document.getElementById('nav-stats'); if(ns)ns.style.display=''; const ncf=document.getElementById('nav-config'); if(ncf)ncf.style.display='';
