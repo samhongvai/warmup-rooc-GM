@@ -1924,6 +1924,7 @@ body.pe2-dragging #pe2-bar{display:none!important}
   <div class="page-title">Config</div>
   <div class="page-sub">ค่าตั้งของระบบที่อ่านจากแท็บ Rules (ดูอย่างเดียว · เฉพาะแอดมิน · แก้ในชีทไปก่อน)</div>
   <div id="config-root"></div>
+  <div id="fn-root" style="margin-top:14px;max-width:1000px"></div>
 </div>
 <div id="page-stats" class="page">
   <div class="page-title">Character Stats</div>
@@ -2067,7 +2068,7 @@ body.pe2-dragging #pe2-bar{display:none!important}
       <div style="flex:1;min-width:130px">
         <label style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:1.2px;display:block;margin-bottom:6px;font-family:var(--font-pixel)">Status</label>
         <select id="qm-filter-status" onchange="renderQueueManager()" style="width:100%">
-          <option value="">All</option><option value="pending">Pending</option><option value="done">Done</option><option value="skipped">Skipped</option>
+          <option value="">All</option><option value="pending">Pending</option><option value="done">Done</option><option value="skipped">Skipped</option><option value="deferred">ทบรอบหน้า</option>
         </select>
       </div>
     </div>
@@ -3128,6 +3129,40 @@ async function cfgInit_(){
   if(!ADMIN){ root.innerHTML='<div class="card" style="padding:16px">Config is admin only</div>'; return; }
   if(_ruRows===null&&!_ruLoading){ root.innerHTML='<div class="loading">Loading...</div>'; await ruLoad_(false); }
   cfgRender_();
+  fnInit_();
+}
+/* ── Functions: เปิด/ปิดฟังก์ชันของระบบ (1 ธ.ค. 69) · ต้นทาง = แท็บ Function_List · ปิด/เปิดได้เฉพาะแถวที่เป็น SWITCH · บันทึกใคร/เมื่อไหร่ลง _Admin_Log · ฟังก์ชันที่ล็อกในโค้ด (เช่น ผู้ช่วยประมูล) ไม่มีปุ่มเปิดกลับ ── */
+var _fnRows=null;
+async function fnInit_(){
+  const root=document.getElementById('fn-root'); if(!root||!ADMIN)return;
+  root.innerHTML='<div class="card" style="padding:14px">กำลังโหลดรายการฟังก์ชัน…</div>';
+  try{ _fnRows=await admCall('admFnList'); fnRender_(); }
+  catch(e){ root.innerHTML='<div class="card" style="padding:14px">โหลดรายการฟังก์ชันไม่ได้ · '+String(e).replace(/[<>&]/g,'')+'</div>'; }
+}
+function fnRender_(){
+  const root=document.getElementById('fn-root'); if(!root)return;
+  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rows=_fnRows||[];
+  root.innerHTML='<div class="card" style="padding:14px"><div style="font-weight:800;font-size:15px;margin-bottom:4px">Functions · เปิด/ปิดฟังก์ชัน</div>'+
+   '<div style="font-size:12px;color:var(--faint);margin-bottom:10px;line-height:1.6">ปุ่มมีเฉพาะฟังก์ชันที่ระบบอ่านสวิตช์จริง · ต้องใส่เหตุผลก่อนกด · ประวัติ (ใคร/เมื่อไหร่/เหตุผล) บันทึกลง _Admin_Log · ฟังก์ชันที่ล็อกในโค้ดต้องแก้โค้ด ไม่มีปุ่มเปิดกลับ</div>'+
+   rows.map(function(r,i){
+     const on=String(r.status_applied).toUpperCase()==='ACTIVE';
+     const badge='<span class="gf" style="'+(on?'background:var(--green-dim);color:var(--green);border-color:var(--green-b)':'background:var(--red-dim);color:var(--red);border-color:var(--red-b)')+'">'+(on?'เปิดอยู่':'ปิดอยู่')+'</span>';
+     const ctl=r.switchable
+       ?'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="fn-why-'+i+'" placeholder="เหตุผล" style="flex:1;min-width:160px"><button onclick="fnToggle('+i+')">'+(on?'ปิดฟังก์ชันนี้':'เปิดฟังก์ชันนี้')+'</button></div>'
+       :'<div style="font-size:12px;color:var(--faint);margin-top:4px">ล็อกในโค้ด · เปลี่ยนจากหน้านี้ไม่ได้</div>';
+     return '<div style="padding:10px 0;border-top:1px solid var(--border,#2a2a2a)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(r.function_id)+'</b> '+esc(r.name_th)+' '+badge+'</div>'+
+       (r.reason?'<div style="font-size:12px;color:var(--faint);margin-top:2px">'+esc(r.reason)+(r.effective_at?' · '+esc(r.effective_at):'')+'</div>':'')+
+       '<div style="font-size:12px;color:var(--faint)">ถ้าปิด: '+esc(r.off_behavior||'-')+'</div>'+ctl+'</div>';
+   }).join('')+'</div>';
+}
+async function fnToggle(i){
+  const r=(_fnRows||[])[i]; if(!r||!r.switchable)return;
+  const why=(document.getElementById('fn-why-'+i)||{}).value||'';
+  if(!why.trim()){ toast('ใส่เหตุผลก่อนเปิด/ปิด',null,true); return; }
+  const to=String(r.status_applied).toUpperCase()==='ACTIVE'?'DISABLED':'ACTIVE';
+  try{ await admCall('admFnSet',r.function_id,to,why.trim()); toast(r.function_id+' → '+(to==='ACTIVE'?'เปิด':'ปิด')+' แล้ว'); await fnInit_(); }
+  catch(e){ toast('บันทึกไม่สำเร็จ · '+e,null,true); }
 }
 function cfgRender_(){
   const root=document.getElementById('config-root'); if(!root||!ADMIN)return;
@@ -4059,8 +4094,8 @@ function getRewardValues(){
     white: ov.feather_white!=null     ? ov.feather_white     : Math.ceil((+base.feather_white||0)*m),
     red:   ov.feather_red_black!=null ? ov.feather_red_black : Math.ceil((+base.feather_red_black||0)*m),
     /* R-110: เพดานต่อคนใช้ค่าจริงของวอวันนั้น (War_Log) ก่อน · ไม่มี = ใช้แถว Rewards_Ref (วันในเซิร์ฟไม่มีแถว Overrun N จึงตกไปอันดับ 1 ผิด) */
-    limWhite: (_aucAutoWar&&+_aucAutoWar.lim_light_dark>0)?+_aucAutoWar.lim_light_dark:(+base.lim_light_dark || 0),
-    limRed:   (_aucAutoWar&&+_aucAutoWar.lim_time_space>0)?+_aucAutoWar.lim_time_space:(+base.lim_time_space || 0),
+    limWhite: (_aucAdjRow&&+_aucAdjRow.lim_light_dark>0)?+_aucAdjRow.lim_light_dark:((_aucAutoWar&&+_aucAutoWar.lim_light_dark>0)?+_aucAutoWar.lim_light_dark:(+base.lim_light_dark || 0)),
+    limRed:   (_aucAdjRow&&+_aucAdjRow.lim_time_space>0)?+_aucAdjRow.lim_time_space:((_aucAutoWar&&+_aucAutoWar.lim_time_space>0)?+_aucAutoWar.lim_time_space:(+base.lim_time_space || 0)),
     event_name:base.event_type,
     rank:base.rank
   };
@@ -4684,7 +4719,9 @@ function renderLeftover(){
       .map(function(r){return String(r.member_name).trim()})
       .filter(function(n){var k=mKey_(n,''); if(_in[k]||loGot_(dist,n))return false; _in[k]=1; return true});
   }
-  function loNameAt_(i){ if(i===0)return GH_FIXED; if(_loPick[i]!=null)return _loPick[i]; if(loDrawn)return (i<loNames.length)?loNames[i]:(loRes[i-loNames.length]||''); return loNames[i]||loDefault_(i); }
+  /* 1 ธ.ค.: ค่าตั้งต้นของ Leftover = Auction Admin → คิว 1 → คิว 2 → … (เจ้าของเลือกผู้รับเองได้ทุกช่อง · ไม่สุ่ม) */
+  var loQDef_=(function(){var seen={},out=[];(getDistQueue_()||[]).forEach(function(r){var n=String(r.member_name||'').trim();if(!n)return;var k=mKey_(n,'');if(seen[k]||loGot_(dist,n))return;if(typeof members!=='undefined'&&members&&members.length&&!members.some(function(m){var st=String(m.status||'').toUpperCase();return (st==='ACTIVE'||st==='ABSENT')&&mKey_(String(m.ign||'').trim(),'')===k}))return;seen[k]=1;out.push(n)});return out})();
+  function loNameAt_(i){ if(i===0)return GH_FIXED; if(_loPick[i]!=null)return _loPick[i]; if(loDrawn)return (i<loNames.length)?loNames[i]:(loRes[i-loNames.length]||''); return loNames[i]||loQDef_[i-1]||''; }
   /* รายชื่อผู้รับ = ไล่ตามลำดับ ข้ามคนที่กด Skip จนครบจำนวนที่ต้องหาร (คนที่ Skip ยังแสดงให้เห็นเพื่อคืนได้)
      ไม่ใส่จำนวนคน = ระบบหาให้พอรับเศษหมดเหมือนเดิม · ต้องรู้ชื่อก่อน ถึงรู้ว่าคนนั้นรับเศษได้อีกเท่าไหร่
      (คนที่อยู่ในคิวรอบนี้แล้วเพดานเหลือน้อยกว่าคนอื่น) */
@@ -4878,7 +4915,7 @@ async function ghTap(el,toDone){
 }
 
 /* ไอคอนประจำสถานะ — ใช้ชุดเดียวกันทั้งเว็บ */
-const SB_IC={done:'✓',pending:'⏳',skipped:'⏭',duplicate:'🔁',fixed:'📌',absent:'⏳',active:'✓',archived:'✕',waitlist:'⏳'};
+const SB_IC={done:'✓',pending:'⏳',skipped:'⏭',duplicate:'🔁',deferred:'↪',carried:'↪',fixed:'📌',absent:'⏳',active:'✓',archived:'✕',waitlist:'⏳'};
 function sb_(kind,text,title){
   const ic=SB_IC[String(kind||'').toLowerCase()]||'•';
   return `<span class="sb" title="${esc_(title||text)}"><i>${ic}</i><span>${esc_(text)}</span></span>`;
@@ -4889,6 +4926,8 @@ function statusBadge(s){
   if(v==='skipped'||v==='skip') return `<span class="gf" style="background:var(--red-dim);color:var(--red);border-color:var(--red-b)">${sb_('skipped','skipped')}</span>`;
   if(v==='pending')return `<span class="gf" style="background:var(--amber-dim);color:var(--amber);border-color:var(--amber-b)">${sb_('pending','pending')}</span>`;
   if(v==='duplicate')return `<span class="gf">${sb_('duplicate','ซ้ำคิว')}</span>`;
+  if(v==='deferred')return `<span class="gf">${sb_('deferred','ทบรอบหน้า')}</span>`;
+  if(v==='carried')return `<span class="gf">${sb_('carried','ทบไปแล้ว')}</span>`;
   return `<span style="color:var(--faint)">—</span>`;
 }
 
@@ -6728,6 +6767,8 @@ function qsInfo_(st){
   if(s==='done')return {cls:'qs-done',label:'Drawn',short:'จับฉลากแล้ว',long:'จับฉลากไปแล้ว'};
   if(s==='duplicate')return {cls:'qs-dup',label:'Duplicate',short:'ซ้ำคิว',long:'ซ้ำคิวรอบเก่า — เลื่อนไปรอบถัดไป'};
   if(s==='skipped'||s==='skip')return {cls:'qs-skip',label:'Skipped',short:'ข้ามคิว',long:'ข้ามคิวนี้'};
+  if(s==='deferred')return {cls:'qs-dup',label:'Deferred',short:'ทบรอบหน้า',long:'ทบไปต้นคิวรอบหน้า'};
+  if(s==='carried')return {cls:'qs-dup',label:'Carried',short:'ทบไปแล้ว',long:'ทบไปรอบหน้าแล้ว'};
   return {cls:'qs-pend',label:'Pending',short:'รอจับฉลาก',long:'รอจับฉลาก'};
 }
 /* คิวที่รออยู่ทุกรอบ เรียงรอบเก่าก่อน แล้วตามเลขคิว — ลำดับเดียวกับที่หน้า Auction ใช้แจกจริง */
