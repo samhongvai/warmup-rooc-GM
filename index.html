@@ -3673,10 +3673,12 @@ function capOpen(kind){
     +['png','jpeg'].map(f=>`<button class="${f===_capFmt?'on':''}" onclick="capFmt('${f}')">${f.toUpperCase()}</button>`).join('')
     +`</span>`;
   ov.innerHTML=`<div class="cap-tb">${pick}${fmt}`+
-    (canShare?`<button class="cap-b pri" onclick="capPng('share')">⬆ Share</button>`:'')+
-    `<button class="cap-b" onclick="capPng('dl')">⬇ Download</button>`+
-    (canCopy?`<button class="cap-b" onclick="capPng('copy')">📋 Copy</button>`:'')+
-    `<span class="cap-hint" id="cap-msg">${canShare?'กด Share แล้วเลือกบันทึกรูปภาพ จะลงอัลบั้มในเครื่อง':'ภาพที่ได้จะเป็นตามแผ่นด้านล่าง'}</span>
+    (capIsTouch_()
+      ?`<button class="cap-b pri" onclick="capPng('dl')">📷 บันทึกรูป</button>`
+      :((canShare?`<button class="cap-b pri" onclick="capPng('share')">⬆ Share</button>`:'')+
+        `<button class="cap-b" onclick="capPng('dl')">⬇ Download</button>`+
+        (canCopy?`<button class="cap-b" onclick="capPng('copy')">📋 Copy</button>`:'')))+
+    `<span class="cap-hint" id="cap-msg">${capIsTouch_()?'กดบันทึกรูป แล้วกดค้างที่รูปเพื่อลงอัลบั้ม':canShare?'กด Share แล้วเลือกบันทึกรูปภาพ จะลงอัลบั้มในเครื่อง':'ภาพที่ได้จะเป็นตามแผ่นด้านล่าง'}</span>
      <button class="cap-b" onclick="capClose()">✕ Close</button></div>
      <div class="cap-scroll"><div id="cap-sheet" class="cap-sheet">${inner}</div></div>`;
   ov.style.display='flex';
