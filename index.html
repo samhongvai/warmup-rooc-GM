@@ -1224,7 +1224,7 @@ body.is-admin .wr-adm{display:inline-block}
 .cap-seg{display:inline-flex;gap:3px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:3px}
 .cap-seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:6px;cursor:pointer}
 .cap-seg button.on{background:var(--orange);color:var(--ink-on)}
-@media(max-width:640px){.cap-hint{display:none}.cap-tb{gap:6px;padding:9px 11px}.cap-sel{flex:1;min-width:0}}
+@media(max-width:640px){.cap-hint{display:block;flex-basis:100%;order:9;margin:2px 0 0;text-align:center;font-size:13px;font-weight:700;color:var(--text)}.cap-tb{gap:6px;padding:9px 11px}.cap-sel{flex:1;min-width:0}}
 .cap-scroll{flex:1;overflow:auto;padding:16px;display:flex;justify-content:flex-start}
 .cap-img{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.92);display:flex;flex-direction:column}
 .cap-img-tb{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
@@ -3689,7 +3689,8 @@ function capLib_(){
   if(window.html2canvas)return Promise.resolve(window.html2canvas);
   return new Promise((res,rej)=>{const s=document.createElement('script');
     s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-    s.onload=()=>window.html2canvas?res(window.html2canvas):rej(new Error('โหลดไม่สำเร็จ'));
+    const tm=setTimeout(()=>rej(new Error('โหลดตัวสร้างภาพช้าเกิน 20 วินาที · ลองเปิดเว็บใน Safari/Chrome แทนแอป Discord')),20000);
+    s.onload=()=>{clearTimeout(tm);window.html2canvas?res(window.html2canvas):rej(new Error('โหลดไม่สำเร็จ'));};
     s.onerror=()=>rej(new Error('โหลดตัวสร้างภาพไม่ได้ ต้องต่อเน็ต'));
     document.head.appendChild(s);});
 }
