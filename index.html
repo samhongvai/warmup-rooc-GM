@@ -3713,7 +3713,12 @@ async function capPng(how){
     const h2c=await capLib_();
     const node=document.getElementById('cap-sheet');
     const bg=getComputedStyle(document.body).backgroundColor;
-    const cv=await h2c(node,{backgroundColor:bg,scale:2,useCORS:true,logging:false});
+    /* มือถือ: canvas ใหญ่เกินเพดาน (iOS ~16.7 ล้านพิกเซล / ด้านละ ~4096) ทำให้ภาพว่างหรือแปลงไม่ได้ → ลดสเกลตามขนาดจริง */
+    const bw=Math.max(1,node.scrollWidth||node.offsetWidth), bh=Math.max(1,node.scrollHeight||node.offsetHeight);
+    let sc=2;
+    if(capIsTouch_()){ sc=Math.min(2,4000/bw,4000/bh,Math.sqrt(10000000/(bw*bh))); sc=Math.max(0.5,Math.floor(sc*100)/100); }
+    const cv=await h2c(node,{backgroundColor:bg,scale:sc,useCORS:true,logging:false});
+    if(!cv||!cv.width||!cv.height)throw new Error('ภาพว่าง ('+bw+'x'+bh+')');
     /* คลิปบอร์ดรับแต่ png · ปุ่มอื่นใช้ตามที่เลือกไว้ */
     const jpg=_capFmt==='jpeg'&&how!=='copy';
     const type=jpg?'image/jpeg':'image/png';
