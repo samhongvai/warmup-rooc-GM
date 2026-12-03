@@ -7241,8 +7241,9 @@ document.addEventListener('visibilitychange',function(){
 
 (function(){
 if(typeof ADMIN==='undefined'){ return; }
-var isAdm=!!ADMIN;
-if(isAdm){ _edit=true; window.edSwitch_=function(){return '';}; }
+var isAdm0_=!!ADMIN;   /* ค่าตอนโหลด (หน้า Apps Script เดิม) */
+function isAdm_(){ return !!ADMIN; }   /* 3 ธ.ค.: แอดมินผ่าน Worker มาทีหลังตอนโหลด (event) ต้องอ่านสด ไม่ใช่ค่าตอนโหลด · บัค: ตี้ขึ้นช่องว่าง 2 แถว + ปุ่มไม่ผูก */
+if(isAdm0_){ _edit=true; window.edSwitch_=function(){return '';}; }
 var q=function(s,r){return (r||document).querySelector(s)};
 var qa=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
 var esc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')};
@@ -7371,7 +7372,7 @@ function drawBar(){
       else if(a==='rm')window.peRemove(nm);
       else if(a==='x'){ _pe.sel=null; renderParty(); }
     }); }
-  var on=isAdm&&EDIT()&&_pe.sel&&peFind_(_pe.sel);
+  var on=isAdm_()&&EDIT()&&_pe.sel&&peFind_(_pe.sel);
   bar.classList.toggle('on',!!on);
   var pc=q('#party-content'); if(pc)pc.classList.toggle('pe2-pad',!!on);
   if(!on){ bar.innerHTML=''; return; }
@@ -7386,7 +7387,7 @@ function drawBar(){
 /* ปรับ DOM หลัง renderParty */
 function enhance(){
   var root=q('#party-content'); if(!root)return;
-  var edit=isAdm&&EDIT();
+  var edit=isAdm_()&&EDIT();
   root.classList.toggle('pe2-edit',edit);
   qa('.pc',root).forEach(function(pc){
     var pn=((q('.pn',pc)||{}).textContent||'').replace(/\D/g,'');
@@ -7417,7 +7418,7 @@ var _rp=window.renderParty;
 window.renderParty=function(){ var r=_rp.apply(this,arguments); try{enhance();}catch(e){ console.error('pe2',e); } return r; };
 var _sw=window.sw;
 window.sw=function(t){ var r=_sw.apply(this,arguments);
-  if(isAdm&&t==='members'&&typeof msLoad_==='function'){ try{msLoad_();}catch(e){} }
+  if(isAdm_()&&t==='members'&&typeof msLoad_==='function'){ try{msLoad_();}catch(e){} }
   if(t!=='party'&&bar){ bar.classList.remove('on'); }
   return r; };
 
@@ -7462,7 +7463,7 @@ function finish(drop){
   }
 }
 function onDown(e){
-  if(!isAdm||!EDIT())return;
+  if(!isAdm_()||!EDIT())return;
   if(e.type==='mousedown'&&e.button!==0)return;
   var el=e.target.closest('#party-content .pm, #party-content .pe-pool .chip'); if(!el||e.target.closest('.pe-acts'))return;
   var p=point(e), nm=el.getAttribute('data-id'); if(!nm)return;
@@ -7486,10 +7487,10 @@ document.addEventListener('touchstart',onDown,{passive:true});
 document.addEventListener('touchmove',onMove,{passive:false});
 document.addEventListener('touchend',onUp);
 document.addEventListener('touchcancel',function(){ finish(false); });
-document.addEventListener('contextmenu',function(e){ if(isAdm&&EDIT()&&e.target.closest&&e.target.closest('#party-content .pm, #party-content .chip'))e.preventDefault(); });
+document.addEventListener('contextmenu',function(e){ if(isAdm_()&&EDIT()&&e.target.closest&&e.target.closest('#party-content .pm, #party-content .chip'))e.preventDefault(); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(D&&D.on){ finish(false); } else if(_pe&&_pe.sel&&!(sheet&&sheet.classList.contains('on'))){ _pe.sel=null; renderParty(); } } });
 
-if(isAdm&&typeof _currentPage!=='undefined'&&_currentPage==='party'){ try{ renderParty(); }catch(e){} }
+if(isAdm_()&&typeof _currentPage!=='undefined'&&_currentPage==='party'){ try{ renderParty(); }catch(e){} }
 })();
 
 admInit_();
