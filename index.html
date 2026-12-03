@@ -1226,6 +1226,10 @@ body.is-admin .wr-adm{display:inline-block}
 .cap-seg button.on{background:var(--orange);color:var(--ink-on)}
 @media(max-width:640px){.cap-hint{display:none}.cap-tb{gap:6px;padding:9px 11px}.cap-sel{flex:1;min-width:0}}
 .cap-scroll{flex:1;overflow:auto;padding:16px;display:flex;justify-content:flex-start}
+.cap-img{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.92);display:flex;flex-direction:column}
+.cap-img-tb{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
+.cap-img-body{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.cap-img-body img{display:block;width:100%;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .cap-sheet{width:1100px;flex:none;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:20px 20px 14px;margin:auto}
 .cp-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px}
 .cp-lg{width:34px;height:34px;border-radius:9px;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:18px}
@@ -3678,7 +3682,7 @@ function capOpen(kind){
   ov.style.display='flex';
   document.body.style.overflow='hidden';
 }
-function capClose(){const ov=document.getElementById('cap-ov');if(ov)ov.style.display='none';document.body.style.overflow='';}
+function capClose(){capHideImg_();const ov=document.getElementById('cap-ov');if(ov)ov.style.display='none';document.body.style.overflow='';}
 function capLib_(){
   if(window.html2canvas)return Promise.resolve(window.html2canvas);
   return new Promise((res,rej)=>{const s=document.createElement('script');
@@ -3687,6 +3691,18 @@ function capLib_(){
     s.onerror=()=>rej(new Error('โหลดตัวสร้างภาพไม่ได้ ต้องต่อเน็ต'));
     document.head.appendChild(s);});
 }
+/* มือถือ/แท็บเล็ต: ดาวน์โหลดผ่านลิงก์หลังรอสร้างภาพมักไม่ทำงาน (iOS Safari ปล่อยสิทธิ์การกด · เว็บในแอป Discord ไม่รับ download) → โชว์รูปเต็มให้กดค้างบันทึกลงอัลบั้ม */
+function capIsTouch_(){return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||((navigator.platform||'')==='MacIntel'&&(navigator.maxTouchPoints||0)>1);}
+function capShowImg_(blob,name){
+  const ov=document.getElementById('cap-ov'); if(!ov)return;
+  capHideImg_();
+  const url=URL.createObjectURL(blob);
+  const d=document.createElement('div'); d.id='cap-img'; d.className='cap-img'; d.dataset.url=url;
+  d.innerHTML='<div class="cap-img-tb"><span>กดค้างที่รูป แล้วเลือก <b>บันทึกไปยังรูปภาพ</b> (Save to Photos)</span><button class="cap-b" onclick="capHideImg_()">✕ ปิด</button></div>'
+    +'<div class="cap-img-body"><img alt="'+name+'" src="'+url+'"></div>';
+  ov.appendChild(d);
+}
+function capHideImg_(){const d=document.getElementById('cap-img'); if(!d)return; try{URL.revokeObjectURL(d.dataset.url);}catch(e){} d.remove();}
 async function capPng(how){
   if(_capBusy)return; _capBusy=true;
   const set=t=>{const e=document.getElementById('cap-msg');if(e)e.textContent=t;};
@@ -3703,13 +3719,17 @@ async function capPng(how){
     if(!blob)throw new Error('แปลงภาพไม่สำเร็จ');
     const name='warmup-'+_capKind+'-'+new Date().toISOString().slice(0,10)+(jpg?'.jpg':'.png');
     if(how==='copy'){
-      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
-      set('ก๊อปภาพแล้ว วางในดิสคอร์ดได้เลย');
+      try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); set('ก๊อปภาพแล้ว วางในดิสคอร์ดได้เลย'); }
+      catch(e){ capShowImg_(blob,name); set('ก๊อปอัตโนมัติไม่ได้ · กดค้างที่รูปแล้วเลือก Copy'); }
     }else if(how==='share'){
       const file=new File([blob],name,{type:type});
-      if(!(navigator.canShare&&navigator.canShare({files:[file]})))throw new Error('เครื่องนี้แชร์ไฟล์ไม่ได้ ใช้ปุ่ม Download แทน');
-      try{ await navigator.share({files:[file]}); set('ส่งไปแผงแชร์แล้ว เลือกบันทึกรูปภาพเพื่อลงอัลบั้ม'); }
-      catch(e){ if(e&&e.name==='AbortError')set('ยกเลิกแล้ว'); else throw e; }
+      if(!(navigator.canShare&&navigator.canShare({files:[file]}))){ capShowImg_(blob,name); set('แชร์ไฟล์ไม่ได้ในเบราว์เซอร์นี้ · กดค้างที่รูปเพื่อบันทึก'); }
+      else{
+        try{ await navigator.share({files:[file]}); set('ส่งไปแผงแชร์แล้ว เลือกบันทึกรูปภาพเพื่อลงอัลบั้ม'); }
+        catch(e){ if(e&&e.name==='AbortError')set('ยกเลิกแล้ว'); else { capShowImg_(blob,name); set('แผงแชร์เปิดไม่ได้ · กดค้างที่รูปเพื่อบันทึก'); } }
+      }
+    }else if(capIsTouch_()){
+      capShowImg_(blob,name); set('กดค้างที่รูป แล้วเลือก บันทึกไปยังรูปภาพ');
     }else{
       const url=URL.createObjectURL(blob), a=document.createElement('a');
       a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
