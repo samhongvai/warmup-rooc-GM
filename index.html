@@ -4161,10 +4161,10 @@ function getPendingQueue(){
 function getDistQueue_(){
   const today=auISO_(new Date());
   const isDoneToday=r=>String(r.status||'').toLowerCase()==='done'&&String(r.drawn_date||'')===today;
-  /* คิวซ้ำที่เพิ่งคืนเป็น pending ของคนที่ดึงไปแล้ววันนี้ — ไปประมูลรอบถัดไป ไม่เข้ารอบนี้ (กันได้ 2 ครั้ง + กันช่องคนอื่นเลื่อน) */
+  /* 3 ธ.ค. 69: แถว deferred ที่ note ระบุ "ขึ้นหัวคิว" (คนทบมาหัวคิว) นับเป็นคิวรอบนี้ ตรงกับกล่องบอท · คิวซ้ำที่เพิ่งคืนเป็น pending ของคนที่ดึงไปแล้ววันนี้ — ไปประมูลรอบถัดไป ไม่เข้ารอบนี้ (กันได้ 2 ครั้ง + กันช่องคนอื่นเลื่อน) */
   const doneIds=new Set(_aucQueue.filter(isDoneToday).map(r=>String(r.character_id||'').trim()).filter(Boolean));
   return _aucQueue
-    .filter(r=>{const st=String(r.status||'').toLowerCase();return isDoneToday(r)||(st==='pending'&&!doneIds.has(String(r.character_id||'').trim()))})
+    .filter(r=>{const st=String(r.status||'').toLowerCase();return isDoneToday(r)||(st==='pending'&&!doneIds.has(String(r.character_id||'').trim()))||(st==='deferred'&&/ขึ้นหัวคิว/.test(String(r.note||''))&&!doneIds.has(String(r.character_id||'').trim()))})
     .sort((a,b)=>String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0)));
 }
 function computeDistribution(){
