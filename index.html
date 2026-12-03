@@ -2186,7 +2186,7 @@ let ADMIN=(()=>{const v=window.__WARMUP_ADMIN__; if(!v)return window.__WARMUP_AD
   if(typeof v==='object')return v;
   try{const o=JSON.parse(v); return (o&&typeof o==='object')?o:{email:'',prefs:{}};}
   catch(e){return {email:'',prefs:{}};}})();
-/* R-A (1 ธ.ค. 69) แอดมินบน GitHub Pages: Worker /auth/me บอก admin:true (ตรวจจาก Rules admin_ids) → เปิดเมนูแอดมิน · ปุ่มอ่านข้อมูลเรียก Worker /admin/call (ไม่ใช้ Apps Script) · ปุ่มบันทึกยังใช้หน้าแอดมินเดิมจนกว่าจะเปิดรุ่นถัดไป */
+/* R-A (1 ธ.ค. 69) แอดมินบน GitHub Pages: Worker /auth/me บอก admin:true (ตรวจจาก Rules admin_ids) → เปิดเมนูแอดมิน · ปุ่มทั้งอ่านและบันทึกเรียก Worker /admin/call ทางเดียว (3 ธ.ค. 69 เลิกพาไปหน้า Apps Script) */
 window.addEventListener('warmup-admin-w',function(){ if(ADMIN)return; ADMIN={email:'',prefs:{},viaWorker:true}; try{ admInit_(); }catch(e){} try{ if(typeof sw==='function'&&typeof _currentPage!=='undefined'&&_currentPage)sw(_currentPage); }catch(e){} });
 /* โหมดแก้ไข — ปิดไว้เสมอตอนเปิดหน้า ปิดอยู่แล้วหน้าตาเท่ากับที่สมาชิกเห็น */
 let _edit=false;
@@ -2205,7 +2205,6 @@ function edToggle(){
   else if(_currentPage==='auction'&&typeof renderDesignated==='function')renderDesignated();
   else if(_currentPage==='rules')renderRules();
 }
-const ADMIN_URL='https://script.google.com/macros/s/AKfycbzTho04o8jKR9SsNH5iHUVFiplgZCxuYq9BTj7bFyYKuGQxhB6_9YrJIgVFp3toCgCb/exec';
 const SITE_URL='https://samhongvai.github.io/warmup-rooc-GM/';
 function admCall(fn){
   if(window.__DEMO__)return Promise.resolve(fn==='admRegPending'?{waitlist:[],moves:[],switches:[]}:null);
@@ -2215,7 +2214,7 @@ function admCall(fn){
     return fetch('https://warmup-discord.sdmmaruko.workers.dev/admin/call',{method:'POST',headers:{authorization:'Bearer '+tk},body:JSON.stringify({fn:fn,args:args})})
       .then(r=>r.json().catch(()=>null).then(j=>{
         if(j&&j.ok)return j.result;
-        const why=j&&j.reason==='fn_not_allowed'?'ปุ่มนี้ยังไม่เปิดบนหน้านี้ (รุ่นอ่านอย่างเดียว) · ใช้หน้าแอดมินเดิมไปก่อน':(j&&(j.err||j.reason))||('HTTP '+r.status);
+        const why=j&&j.reason==='fn_not_allowed'?'ปุ่มนี้ยังไม่เปิดบนเว็บ · แจ้งผู้ดูแลระบบ':(j&&(j.err||j.reason))||('HTTP '+r.status);
         throw why;
       }));
   }
@@ -5613,7 +5612,8 @@ function admInit_(){
     const nq=document.getElementById('nav-quota'); if(nq)nq.style.display=''; const ns=document.getElementById('nav-stats'); if(ns)ns.style.display=''; const ncf=document.getElementById('nav-config'); if(ncf)ncf.style.display='';
     const rb=document.getElementById('adm-ribbon');
     setTimeout(admPrevWarn_,2500);
-    if(rb)rb.innerHTML='<div class="adm-rib"><span>🟢 <b>โหมดแอดมิน (อ่านอย่างเดียว)</b></span><span style="color:var(--faint);font-size:12px">ปุ่มบันทึกยังใช้หน้าแอดมินเดิมไปก่อน</span></div>';
+    if(link)link.style.display='none';   /* ทางเดียว: เว็บ → Worker /admin/call → Members · ไม่พาไปหน้า Apps Script */
+    if(rb)rb.innerHTML='<div class="adm-rib"><span>🟢 <b>โหมดแอดมิน</b></span><span style="color:var(--faint);font-size:12px">ทุกการแก้บันทึกลงชีท + เก็บประวัติใน _Admin_Log</span></div>';
     return;
   }
   if(ADMIN){
@@ -5628,8 +5628,8 @@ function admInit_(){
     if(rb)rb.innerHTML=`<div class="adm-rib"><span>🟢 <b>โหมดแอดมิน</b> · ${ADMIN.email||''}</span>
       <span style="color:var(--faint);font-size:12px">ทุกการแก้บันทึกลงชีท + เก็บประวัติใน _Admin_Log</span>
       <span class="sp"></span><a href="${SITE_URL}" target="_top" onclick="uiGo_(this,SITE_URL)">ออกจากโหมดแอดมิน</a></div>`;
-  }else if(link&&ADMIN_URL.indexOf('https://')===0){
-    link.style.display=''; link.href=ADMIN_URL; link.onclick=()=>uiGo_(link,ADMIN_URL);
+  }else if(link){
+    link.style.display='none'; link.removeAttribute('href'); link.onclick=null;   /* ไม่ใช่แอดมิน = ไม่มีลิงก์แอดมิน */
   }
 }
 
