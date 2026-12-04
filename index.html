@@ -3710,15 +3710,18 @@ async function capPng(how){
   if(_capBusy)return; _capBusy=true;
   const set=t=>{const e=document.getElementById('cap-msg');if(e)e.textContent=t;};
   try{
-    set('กำลังสร้างภาพ...');
+    set('ขั้น 1/3 · กำลังโหลดตัวสร้างภาพ...');
     const h2c=await capLib_();
+    set('ขั้น 2/3 · กำลังวาดภาพ (รอได้ถึง 40 วินาที)...');
     const node=document.getElementById('cap-sheet');
     const bg=getComputedStyle(document.body).backgroundColor;
     /* มือถือ: canvas ใหญ่เกินเพดาน (iOS ~16.7 ล้านพิกเซล / ด้านละ ~4096) ทำให้ภาพว่างหรือแปลงไม่ได้ → ลดสเกลตามขนาดจริง */
     const bw=Math.max(1,node.scrollWidth||node.offsetWidth), bh=Math.max(1,node.scrollHeight||node.offsetHeight);
     let sc=2;
     if(capIsTouch_()){ sc=Math.min(2,4000/bw,4000/bh,Math.sqrt(10000000/(bw*bh))); sc=Math.max(0.5,Math.floor(sc*100)/100); }
-    const cv=await h2c(node,{backgroundColor:bg,scale:sc,useCORS:true,logging:false});
+    const cv=await Promise.race([h2c(node,{backgroundColor:bg,scale:sc,useCORS:true,logging:false,imageTimeout:8000}),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('วาดภาพนานเกิน 40 วินาที (สเกล '+sc+' · '+bw+'x'+bh+') · ลองกดอีกครั้งหรือเปิดใน Safari/Chrome')),40000))]);
+    set('ขั้น 3/3 · กำลังแปลงเป็นไฟล์...');
     if(!cv||!cv.width||!cv.height)throw new Error('ภาพว่าง ('+bw+'x'+bh+')');
     /* คลิปบอร์ดรับแต่ png · ปุ่มอื่นใช้ตามที่เลือกไว้ */
     const jpg=_capFmt==='jpeg'&&how!=='copy';
