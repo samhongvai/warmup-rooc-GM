@@ -7,6 +7,21 @@ window.addEventListener('error',function(e){show('ERR '+e.message+' @'+(e.lineno
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('REJ '+(r&&r.message||r))});})()}
 </script>
 <script>
+/* ═════════ อัปเดตตัวเองเมื่อมือถือโหลดหน้าเก่าจากแคช (4 ธ.ค. 69 #พัฒนา · เจ้าของเจอ "กำลังสร้างภาพ" ซ้ำเพราะแคชเว็บเก่า) — เทียบหน้าที่โหลดอยู่กับฉบับสดบนเซิร์ฟเวอร์ ต่างกัน = โหลดใหม่ 1 ครั้งต่อแท็บ · ไม่ทำในหน้าแอดมิน/สาธิต/ถ้าออฟไลน์ */
+(function(){ try{
+  if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
+  if(sessionStorage.getItem('wm_selfupd'))return;
+  var u=location.origin+location.pathname;
+  Promise.all([fetch(u,{cache:'force-cache'}).then(function(r){return r.text()}),fetch(u+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()})]).then(function(a){
+    if(a[0]&&a[1]&&a[0].length>50000&&a[1].length>50000&&a[0].length!==a[1].length){
+      try{sessionStorage.setItem('wm_selfupd','1')}catch(e){}
+      var q=new URLSearchParams(location.search); q.set('r',Date.now().toString(36));
+      location.replace(u+'?'+q.toString()+location.hash);
+    }
+  }).catch(function(){});
+}catch(e){} })();
+</script>
+<script>
 /* ═════════ R-025 โหมดสาธิต ?demo (1 พ.ย. 69) — ไม่ส่งคำขอออกเลย ใช้ข้อมูลสมมติล้วน (ไม่มีชื่อ/รหัสจริง)
    เปิดได้เฉพาะนอกโฮสต์สาธารณะ (samhongvai.github.io) : เปิดไฟล์ในเครื่อง/localhost หรือหน้าแอดมินที่ส่ง prefs.demo
    บนเว็บสาธารณะ ?demo ถูกเมินทั้งหมด ประตูล็อกอินไม่ถูกแตะ */
