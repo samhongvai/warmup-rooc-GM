@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261205b';
+  var WM_BUILD='20261205c';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1884,12 +1884,12 @@ body.pe2-dragging #pe2-bar{display:none!important}
   <div class="nav-item active" onclick="sw('search');closeSidebar()"><span class="ni"><svg><use href="#i-search"/></svg></span><span class="nav-label">Search</span><span class="nav-tip">Search</span></div>
   <div class="nav-item" onclick="sw('party');closeSidebar()"><span class="ni"><svg><use href="#i-party"/></svg></span><span class="nav-label">Party</span><span class="nav-tip">Party</span></div>
   <div class="nav-item" id="nav-quota" style="display:none" onclick="sw('quota');closeSidebar()"><span class="ni"><svg><use href="#i-lock"/></svg></span><span class="nav-label">Quota Settings</span><span class="nav-tip">Quota Settings</span></div>
-  <div class="nav-item" id="nav-config" style="display:none" onclick="sw('config');closeSidebar()"><span class="ni"><svg><use href="#i-gear"/></svg></span><span class="nav-label">Config</span><span class="nav-tip">Config</span></div>
   <div class="nav-item" id="nav-stats" onclick="sw('stats');closeSidebar()"><span class="ni"><svg><use href="#i-sword"/></svg></span><span class="nav-label">Character Stats</span><span class="nav-tip">Character Stats</span></div>
   <div class="nav-item" onclick="sw('members');closeSidebar()"><span class="ni"><svg><use href="#i-member"/></svg></span><span class="nav-label">Members</span><span class="nav-tip">Members</span></div>
   <div class="nav-item" onclick="sw('war');closeSidebar()"><span class="ni"><svg><use href="#i-sword"/></svg></span><span class="nav-label">Guild War</span><span class="nav-tip">Guild War</span></div>
   <div class="nav-item" onclick="sw('auction');closeSidebar()"><span class="ni"><svg><use href="#i-hammer"/></svg></span><span class="nav-label">Guild Auction</span><span class="nav-tip">Guild Auction</span></div>
   <div class="nav-sep"></div>
+  <div class="nav-item" id="nav-config" style="display:none" onclick="sw('config');closeSidebar()"><span class="ni"><svg><use href="#i-gear"/></svg></span><span class="nav-label">Config</span><span class="nav-tip">Config</span></div>
   <div class="nav-item" id="gear" title="Settings"><span class="ni"><svg><use href="#i-gear"/></svg></span><span class="nav-label en">Settings</span><span class="nav-tip">Settings</span></div>
   <div class="nav-item" id="refresh-btn" onclick="forceRefresh()" title="Refresh"><span class="ni"><svg><use href="#i-refresh"/></svg></span><span class="nav-label"><b class="en">Refresh</b> <i id="upd" class="num">(--:--)</i></span><span class="nav-tip">Refresh</span></div>
   <a class="nav-item adm-link" id="adm-link" href="#" target="_top" style="display:none"><span class="ni"><svg><use href="#i-lock"/></svg></span><span class="nav-label"><b class="en" id="adm-link-t">Admin</b></span><span class="nav-tip">Admin</span></a>
