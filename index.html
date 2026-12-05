@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261205d';
+  var WM_BUILD='20261205e';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -3199,7 +3199,7 @@ function fnRender_(){
   const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const rows=_fnRows||[];
   root.innerHTML='<div class="card" style="padding:14px"><div style="font-weight:800;font-size:15px;margin-bottom:4px">Functions · เปิด/ปิดฟังก์ชัน</div>'+
-   '<div style="font-size:12px;color:var(--faint);margin-bottom:10px;line-height:1.6">ปุ่มมีเฉพาะฟังก์ชันที่ระบบอ่านสวิตช์จริง · ต้องใส่เหตุผลก่อนกด · ประวัติ (ใคร/เมื่อไหร่/เหตุผล) บันทึกลง _Admin_Log · ฟังก์ชันที่ล็อกในโค้ดต้องแก้โค้ด ไม่มีปุ่มเปิดกลับ</div>'+
+   '<div style="font-size:12px;color:var(--faint);margin-bottom:10px;line-height:1.6">ปุ่มมีเฉพาะฟังก์ชันที่ระบบอ่านสวิตช์จริง (F-02 ถึง F-08) · บอทอ่านสวิตช์ใหม่ภายใน ~5 นาที (ห้องทดสอบไม่ถูกกั้น) · ต้องใส่เหตุผลก่อนกด · ประวัติ (ใคร/เมื่อไหร่/เหตุผล) บันทึกลง _Admin_Log · ฟังก์ชันที่ล็อกในโค้ดต้องแก้โค้ด ไม่มีปุ่มเปิดกลับ</div>'+
    rows.map(function(r,i){
      const on=String(r.status_applied).toUpperCase()==='ACTIVE';
      const badge='<span class="gf" style="'+(on?'background:var(--green-dim);color:var(--green);border-color:var(--green-b)':'background:var(--red-dim);color:var(--red);border-color:var(--red-b)')+'">'+(on?'เปิดอยู่':'ปิดอยู่')+'</span>';
@@ -3219,6 +3219,39 @@ async function fnToggle(i){
   try{ await admCall('admFnSet',r.function_id,to,why.trim()); toast(r.function_id+' → '+(to==='ACTIVE'?'เปิด':'ปิด')+' แล้ว'); await fnInit_(); }
   catch(e){ toast('บันทึกไม่สำเร็จ · '+e,null,true); }
 }
+
+/* ── Config › Parameters แก้ค่าได้ (5 ธ.ค. 69 เจ้าของสั่ง) · เขียนทีละแถวผ่าน admCfgSet (ไม่ใช้ admRulesSave เพราะเรียงเลขลำดับใหม่ทั้งหมวดและไม่เห็นแถวซ่อน admin_ids) · ตรวจรูปแบบทั้งฝั่งเว็บและหลังบ้าน ── */
+const CFG_HINT={leave_normal:'HH:MM สองหลัก เช่น 12:00',leave_urgent:'HH:MM สองหลัก เช่น 18:00',party_ready:'HH:MM สองหลัก เช่น 19:50',skip_kick_at:'เลข 1–20',quiet_hours:'เริ่ม-จบ เช่น 22:15-9',no_war:'YYYY-MM-DD คั่นด้วย , (เว้นว่าง = ไม่มีวันงดวอ)'};
+const CFG_RE={leave_normal:/^([01]\d|2[0-3]):[0-5]\d$/,leave_urgent:/^([01]\d|2[0-3]):[0-5]\d$/,party_ready:/^([01]\d|2[0-3]):[0-5]\d$/,skip_kick_at:/^([1-9]|1\d|20)$/,quiet_hours:/^([01]?\d|2[0-3]):[0-5]\d-([01]?\d|2[0-3])(:[0-5]\d)?$/,no_war:/^(\d{4}-\d{2}-\d{2}(,\d{4}-\d{2}-\d{2})*)?$/,bot_pause:/^(on|off)$/};
+function cfgEditor_(k,v){
+  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cur=v==null?'':String(v).trim();
+  const btn='<button onclick="cfgSave_(\''+k+'\')" style="white-space:nowrap">Save</button>';
+  if(k==='bot_pause'){
+    const on=/^(on|1|true|yes|pause)$/i.test(cur);
+    return '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center"><select id="cfg-in-'+k+'"><option value="off"'+(on?'':' selected')+'>off · บอททำงานปกติ</option><option value="on"'+(on?' selected':'')+'>on · หยุดบอททั้งระบบ</option></select>'+btn+'</div>';
+  }
+  return '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center"><input id="cfg-in-'+k+'" value="'+esc(cur)+'" placeholder="'+esc(CFG_HINT[k]||'')+'" style="flex:1;min-width:180px">'+btn+'</div><div style="font-size:11px;opacity:.7;margin-top:2px">รูปแบบ: '+esc(CFG_HINT[k]||'')+'</div>';
+}
+async function cfgSave_(k){
+  if(!ADMIN)return;
+  const el=document.getElementById('cfg-in-'+k); if(!el)return;
+  const nv=String(el.value).trim();
+  const re=CFG_RE[k];
+  if(!re||!re.test(nv)){ toast('รูปแบบไม่ถูกต้อง · '+(CFG_HINT[k]||''),null,true); return; }
+  const row=(_ruRows||[]).find(x=>x.category==='config'&&x.group===k);
+  const old=row?String(row.text||'').trim():'';
+  if(nv===old){ toast('ค่าเดิม ไม่มีอะไรเปลี่ยน'); return; }
+  if(k==='bot_pause'&&nv==='on'&&!confirm('หยุดบอททั้งระบบ?\nบอทจะไม่โพสต์หรือตอบอะไร (ห้องแอดมินยังโพสต์ได้) จนกว่าจะตั้งกลับเป็น off · Worker อ่านค่าใหม่ภายใน ~5 นาที\nยืนยัน?'))return;
+  toast('กำลังบันทึก…');
+  try{
+    const res=await admCall('admCfgSet',k,nv);
+    const nt=(res&&res.value!=null)?String(res.value):nv;
+    if(row)row.text=nt; else if(_ruRows)_ruRows.push({category:'config',group:k,order:0,text:nt,tag:''});
+    toast(k+' บันทึกแล้ว · บอทอ่านค่าใหม่ภายใน ~5 นาที'+(res&&res.backup?' · สำรอง '+res.backup:''));
+    cfgRender_();
+  }catch(e){ toast('บันทึกไม่สำเร็จ: '+e,null,true); }
+}
 function cfgRender_(){
   const root=document.getElementById('config-root'); if(!root||!ADMIN)return;
   const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -3226,13 +3259,13 @@ function cfgRender_(){
   const val=k=>{ const r=rows.find(x=>x.category==='config'&&x.group===k); return r?r.text:null; };
   const groups=[]; CFG_ITEMS.forEach(it=>{ let g=groups.find(x=>x.n===it[0]); if(!g){ g={n:it[0],a:[]}; groups.push(g); } g.a.push(it); });
   root.innerHTML='<div style="display:flex;flex-direction:column;gap:14px;max-width:1000px">'+
-   '<div class="card" style="padding:14px;font-size:13px;line-height:1.6">Live = ค่านี้อยู่ในแท็บ Rules แล้วและระบบอ่านจริง · Backlog = ยังฝังในโค้ด ต้องแก้ Worker หรือเว็บก่อน · ว่าง = ยังไม่ตั้ง ระบบใช้ค่าตั้งต้น</div>'+
+   '<div class="card" style="padding:14px;font-size:13px;line-height:1.6">Live = แก้ได้จากหน้านี้ (กด Save ที่ช่องนั้น) · บอทอ่านค่าใหม่ภายใน ~5 นาที · Backlog = ยังฝังในโค้ด ต้องแก้ Worker หรือเว็บก่อน · ว่าง = ยังไม่ตั้ง ระบบใช้ค่าตั้งต้น · ทุกการแก้บันทึกลง _Admin_Log (ใคร/เมื่อไหร่/ค่าเดิม→ค่าใหม่) และมีสำรองแท็บ Rules รายวัน</div>'+
    groups.map(g=>'<div class="card" style="padding:14px"><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(g.n)+'</div>'+
      g.a.map(it=>{
        const v=it[5]?val(it[1]):null;
        const shown=it[5]?(v!==null&&v!==''?esc(v):'<span style="opacity:.7">ยังไม่ตั้ง'+(it[4]?' · ค่าตั้งต้น '+esc(it[4]):'')+'</span>'):'<span style="opacity:.7">'+(it[4]?'ค่าปัจจุบันในโค้ด '+esc(it[4]):'-')+'</span>';
        const bd=it[5]?'<span style="font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--green);color:var(--green)">Live</span>':'<span style="font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--orange);color:var(--orange)">Backlog</span>';
-       return '<div style="border-top:1px solid var(--border);padding:10px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-family:monospace;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--card2)">'+esc(it[1])+'</span>'+bd+'</div><div style="font-weight:700;margin:4px 0">'+esc(it[2])+'</div><div style="font-size:15px">'+shown+'</div><div style="font-size:11px;opacity:.7;margin-top:2px">'+esc(it[6])+'</div></div>';
+       return '<div style="border-top:1px solid var(--border);padding:10px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-family:monospace;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--card2)">'+esc(it[1])+'</span>'+bd+'</div><div style="font-weight:700;margin:4px 0">'+esc(it[2])+'</div><div style="font-size:15px">'+shown+'</div>'+(it[5]?cfgEditor_(it[1],v):'')+'<div style="font-size:11px;opacity:.7;margin-top:2px">'+esc(it[6])+'</div></div>';
      }).join('')+'</div>').join('')+
    '<div class="card" style="padding:14px;font-size:13px;line-height:1.7"><div style="font-weight:800;margin-bottom:6px">Where each config lives</div>Quota/Wanted Classes: Config › Class Quota · กล่องข้อความตี้: หน้า Party · กฎประมูลและข้อความกล่อง: หน้า Guild Auction · Character Stats: หน้าเดิม</div>'+
    '</div>';
