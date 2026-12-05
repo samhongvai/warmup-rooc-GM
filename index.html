@@ -9,16 +9,21 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
 <script>
 /* ═════════ อัปเดตตัวเองเมื่อมือถือโหลดหน้าเก่าจากแคช (4 ธ.ค. 69 #พัฒนา · เจ้าของเจอ "กำลังสร้างภาพ" ซ้ำเพราะแคชเว็บเก่า) — เทียบหน้าที่โหลดอยู่กับฉบับสดบนเซิร์ฟเวอร์ ต่างกัน = โหลดใหม่ 1 ครั้งต่อแท็บ · ไม่ทำในหน้าแอดมิน/สาธิต/ถ้าออฟไลน์ */
 (function(){ try{
+  /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var u=location.origin+location.pathname;
-  Promise.all([fetch(u,{cache:'force-cache'}).then(function(r){return r.text()}),fetch(u+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()})]).then(function(a){
-    if(a[0]&&a[1]&&a[0].length>50000&&a[1].length>50000&&a[0].length!==a[1].length){
-      try{sessionStorage.setItem('wm_selfupd','1')}catch(e){}
-      var q=new URLSearchParams(location.search); q.set('r',Date.now().toString(36));
-      location.replace(u+'?'+q.toString()+location.hash);
-    }
-  }).catch(function(){});
+  var WM_BUILD='20261205a';
+  setTimeout(function(){
+    var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+    fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+      t=(t||'').trim();
+      if(t&&t.length<40&&t!==WM_BUILD){
+        try{sessionStorage.setItem('wm_selfupd','1')}catch(e){}
+        var q=new URLSearchParams(location.search); q.set('r',Date.now().toString(36));
+        location.replace(location.origin+location.pathname+'?'+q.toString()+location.hash);
+      }
+    }).catch(function(){});
+  },6000);
 }catch(e){} })();
 </script>
 <script>
