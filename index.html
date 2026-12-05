@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261205e';
+  var WM_BUILD='20261205f';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1948,7 +1948,7 @@ body.pe2-dragging #pe2-bar{display:none!important}
 <div id="page-config" class="page">
   <div class="page-title">Config</div>
   <div class="au-tabs cfg-tabs"></div>
-  <div class="page-sub">ค่าตั้งของระบบที่อ่านจากแท็บ Rules (ดูอย่างเดียว · เฉพาะแอดมิน · แก้ในชีทไปก่อน)</div>
+  <div class="page-sub">ค่าตั้งของระบบที่อ่านจากแท็บ Rules (เฉพาะแอดมิน · แก้ค่าได้ที่นี่ทีละแถว · ระบบสำรองแท็บก่อนบันทึกและลงบันทึกให้เอง)</div>
   <div id="config-root"></div>
 </div>
 <div id="page-fnsw" class="page">
