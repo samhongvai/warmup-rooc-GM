@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261206b';
+  var WM_BUILD='20261206c';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1857,6 +1857,7 @@ body.pe2-dragging #pe2-bar{display:none!important}
 </defs></svg>
 <div class="zoom-pill" id="zoom-pill" hidden><button class="zp-lbl" id="zoom-lbl">100%</button></div>
 <div class="setpanel" id="setp">
+    <div id="global-admin-view" hidden><div class="lb en">View</div><div class="segbar" role="group" aria-label="Site View"><button type="button" data-view="admin" onclick="setGlobalAdminView_(true)">Admin View</button><button type="button" data-view="member" onclick="setGlobalAdminView_(false)">Member View</button></div></div>
     <div class="lb en">Theme</div>
     <div class="segbar" id="themeseg">
       <button data-th="light"><svg><use href="#i-sun"/></svg><span class="en">Light</span></button>
@@ -2217,60 +2218,64 @@ const TAB_RANGE={GL_Log:'A:K',OR_Rank:'A:L',GL_Score:'A:Q',Attend_Log:'A:H',Leav
    ความปลอดภัยจริงอยู่ที่ deployment "Only myself" + ตรวจอีเมลซ้ำใน Admin.gs */
 /* Admin.gs แปะธงมาเป็นข้อความ JSON — ต้องแปลงก่อน ไม่งั้น ADMIN.prefs กับ ADMIN.email เป็น undefined
    ผลคือค่า zoom / ขนาดตัวอังกฤษ / ธีม ที่ส่งมากับลิงก์ถูกทิ้ง หน้าแอดมินจึงเล็กกว่าหน้าเว็บปกติ */
-let ADMIN=(()=>{const v=window.__WARMUP_ADMIN__; if(!v)return window.__WARMUP_ADMIN_W__?{email:'',prefs:{},viaWorker:true}:null;
-  if(typeof v==='object')return v;
-  try{const o=JSON.parse(v); return (o&&typeof o==='object')?o:{email:'',prefs:{}};}
-  catch(e){return {email:'',prefs:{}};}})();
-/* R-A (1 ธ.ค. 69) แอดมินบน GitHub Pages: Worker /auth/me บอก admin:true (ตรวจจาก Rules admin_ids) → เปิดเมนูแอดมิน · ปุ่มทั้งอ่านและบันทึกเรียก Worker /admin/call ทางเดียว (3 ธ.ค. 69 เลิกพาไปหน้า Apps Script) */
-window.addEventListener('warmup-admin-w',function(){ if(ADMIN)return; ADMIN={email:'',prefs:{},viaWorker:true}; try{ admInit_(); }catch(e){} try{ if(typeof sw==='function'&&typeof _currentPage!=='undefined'&&_currentPage)sw(_currentPage); }catch(e){} });
-/* โหมดแก้ไข — ปิดไว้เสมอตอนเปิดหน้า ปิดอยู่แล้วหน้าตาเท่ากับที่สมาชิกเห็น */
-let _edit=false, _partyAdminView=true;
-const EDIT=()=>!!(ADMIN&&(_currentPage==='party'?_partyAdminView:_edit));
-function partyViewSwitch_(){
-  if(!ADMIN)return '';
-  return `<div class="pe-view" role="group" aria-label="Party view">
-    <button type="button" class="adm-btn${_partyAdminView?' pri':''}" aria-pressed="${_partyAdminView}" onclick="partySetView_(true)">Admin View</button>
-    <button type="button" class="adm-btn${!_partyAdminView?' pri':''}" aria-pressed="${!_partyAdminView}" onclick="partySetView_(false)">Member View</button>
-  </div>`;
+let _verifiedAdmin=null, _adminViewRevision=0;
+let ADMIN=null;
+let _edit=true;
+let _memberPreview=(()=>{try{return localStorage.getItem('warmup_admin_view')==='member';}catch(e){return false;}})();
+const EDIT=()=>!!ADMIN;
+function edSwitch_(){return '';}
+function adminViewSettings_(){
+  const box=document.getElementById('global-admin-view');
+  if(!box)return;
+  box.hidden=!_verifiedAdmin;
+  box.querySelectorAll('button').forEach(b=>{const active=(b.dataset.view==='admin')===!!ADMIN;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
 }
-function partySetView_(showAdmin){
-  if(!ADMIN||_partyAdminView===showAdmin||document.body.classList.contains('adm-busy'))return;
-  if(!showAdmin&&_pe.ops.length){toast('มีรายการแก้ที่ยังไม่ได้บันทึก · กด Save หรือ Cancel ก่อนสลับมุมมอง',null,true);return;}
-  _partyAdminView=showAdmin;
-  _pe.sel=null; _pe.swp=null;
-  renderParty();
+function adminViewChrome_(){
+  document.body.classList.toggle('is-admin',!!ADMIN);
+  ['nav-config','nav-quota'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=ADMIN?'':'none';});
+  if(!ADMIN){
+    ['adm-ribbon','adm-prevwarn','config-root','fn-root'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='';});
+    const link=document.getElementById('adm-link');if(link)link.style.display='none';
+  }
+  adminViewSettings_();
 }
-function edSwitch_(note){
-  if(!ADMIN)return '';
-  return `<div class="ed-bar${_edit?' on':''}" onclick="edToggle()">
-    <span class="ed-sw"><i></i></span><b>Edit mode</b>
-    <span class="ed-note">${_edit?esc_(note||'เปิดอยู่ · แก้ไขได้'):'ปิดอยู่ · เห็นเหมือนที่สมาชิกเห็น'}</span></div>`;
+function adminViewHasDraft_(){
+  return _pe.ops.length||Object.keys(_ms).length||Object.keys(_mn).length||Object.keys(_ce).length||Object.keys(_cs.tedit||{}).length||Object.keys(_qBld.edits||{}).length||_ruSaving||document.body.classList.contains('adm-busy');
 }
-function edToggle(){
-  _edit=!_edit;
-  if(_edit&&_currentPage==='members'&&typeof msLoad_==='function')msLoad_();
-  if(_currentPage==='party')renderParty();
-  else if(_currentPage==='members')renderMembers();
-  else if(_currentPage==='auction'&&typeof renderDesignated==='function')renderDesignated();
-  else if(_currentPage==='rules')renderRules();
+function setGlobalAdminView_(showAdmin){
+  if(!_verifiedAdmin||showAdmin===!!ADMIN)return;
+  if(!showAdmin&&adminViewHasDraft_()){toast('มีรายการแก้ค้าง · กด Save หรือ Cancel ก่อนสลับมุมมอง',null,true);return;}
+  if(!showAdmin){_pe.sel=null;_pe.swp=null;_msAll=null;_rp=null;_ruRows=null;_fnRows=null;}
+  _adminViewRevision++; _memberPreview=!showAdmin; ADMIN=showAdmin?_verifiedAdmin:null;
+  try{localStorage.setItem('warmup_admin_view',showAdmin?'admin':'member');}catch(e){}
+  adminViewChrome_();
+  if(showAdmin)admInit_();
+  if(_currentPage)sw(!showAdmin&&['config','fnsw','quota'].includes(_currentPage)?'party':_currentPage);
 }
+function receiveDiscordAdmin_(){
+  if(_verifiedAdmin)return;
+  _verifiedAdmin={email:'',prefs:{},viaWorker:true};
+  ADMIN=_memberPreview?null:_verifiedAdmin;
+  adminViewChrome_();
+  if(ADMIN)admInit_();
+  if(typeof _currentPage!=='undefined'&&_currentPage)sw(_currentPage);
+}
+window.addEventListener('warmup-admin-w',receiveDiscordAdmin_);
+if(window.__WARMUP_ADMIN_W__)queueMicrotask(receiveDiscordAdmin_);
 const SITE_URL='https://samhongvai.github.io/warmup-rooc-GM/';
 function admCall(fn){
+  if(!ADMIN)return Promise.reject('Admin View required');
   if(window.__DEMO__)return Promise.resolve(fn==='admRegPending'?{waitlist:[],moves:[],switches:[]}:null);
-  const args=[].slice.call(arguments,1);
-  if(typeof google==='undefined'||!google.script){
-    let tk=''; try{ tk=localStorage.getItem('warmup_auth_v1')||''; }catch(e){}
-    return fetch('https://warmup-discord.sdmmaruko.workers.dev/admin/call',{method:'POST',headers:{authorization:'Bearer '+tk},body:JSON.stringify({fn:fn,args:args})})
-      .then(r=>r.json().catch(()=>null).then(j=>{
-        if(j&&j.ok)return j.result;
-        const why=j&&j.reason==='fn_not_allowed'?'ปุ่มนี้ยังไม่เปิดบนเว็บ · แจ้งผู้ดูแลระบบ':(j&&(j.err||j.reason))||('HTTP '+r.status);
-        throw why;
-      }));
-  }
-  return new Promise((res,rej)=>{
-    google.script.run.withSuccessHandler(res)
-      .withFailureHandler(e=>rej(e&&e.message?e.message:String(e)))[fn].apply(null,args);
-  });
+  const viewRevision=_adminViewRevision;
+  const args=Array.prototype.slice.call(arguments,1);
+  let token=''; try{token=localStorage.getItem('warmup_auth_v1')||'';}catch(e){}
+  return fetch('https://warmup-discord.sdmmaruko.workers.dev/admin/call',{method:'POST',headers:{authorization:'Bearer '+token},body:JSON.stringify({fn,args})})
+    .then(async response=>{
+      const result=await response.json().catch(()=>null);
+      if(!ADMIN||viewRevision!==_adminViewRevision)throw 'Admin View changed';
+      if(result&&result.ok)return result.result;
+      throw result&&result.reason==='fn_not_allowed'?'ปุ่มนี้ยังไม่เปิดบนเว็บ · แจ้งผู้ดูแลระบบ':(result&&(result.err||result.reason))||('HTTP '+response.status);
+    });
 }
 let _aucAdjust={},_aucAdjRow=null,_aucAppliedKey=null,_aucUserEdited=false,_admWarDate='';
 /* ปุ่มดึงข้อมูลล่าสุดจะตั้ง _bust เป็นเวลาปัจจุบัน ทำให้ URL ไม่ซ้ำเดิม
@@ -2849,7 +2854,7 @@ function msRefresh_(){
 async function msLoad_(){
   if(!ADMIN||_msAll||_msBusy)return;
   _msBusy=true;
-  try{ const r=await admCall('admAllMembers'); _msAll=Array.isArray(r)?r:[]; renderMembers(); rpLoad_(true); }
+  try{ const r=await admCall('admAllMembers'); if(!ADMIN)return; _msAll=Array.isArray(r)?r:[]; renderMembers(); rpLoad_(true); }
   catch(e){ _msAll=[]; }
   finally{ _msBusy=false; }
 }
@@ -3551,7 +3556,7 @@ function renderPartyBoard(){
   const secMax=secPts.length?secPts[secPts.length-1]:null;
   const secLabel=secMax?`Party 9–${secMax}`:'Party 9+';
   const editBtn='';
-  const peTop=partyViewSwitch_()+(EDIT()?peTop_():'');
+  const peTop=EDIT()?peTop_():'';
   const absList=sorted.map(p=>({p,names:pts[p].filter(isLeaveNote).map(x=>x.ign)})).filter(x=>x.names.length);
   /* 29 พ.ย.: คนลาที่ไม่อยู่ตี้ใดเลยก็ต้องขึ้นว่าลา (เจ้าของสั่ง · บางทีเห็นว่าลาเลยไม่ใส่ตี้) */
   const noPartyAbs=members.filter(m=>!m.party&&isLeaveNote(m)&&!/^(ARCHIVED|WAITLIST)$/i.test(String(m.status||'').trim())).map(x=>x.ign);
@@ -7298,7 +7303,7 @@ function stepZoom(d){onZoomSlider(_zoomLevel+d)}
     var open=!panel.classList.contains('open');
     panel.classList.toggle('open',open);
     gear.classList.toggle('on',open);
-    if(open)place();
+    if(open){adminViewSettings_();place();}
   };
   window.addEventListener('resize',function(){if(panel.classList.contains('open'))place()});
   document.addEventListener('click',function(e){
