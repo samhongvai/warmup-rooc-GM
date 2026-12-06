@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261206d';
+  var WM_BUILD='20261206e';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -3770,9 +3770,9 @@ function capLeftover_(){
   const body=loRows
     ?`<div class="cp-lo"><h4>Leftover · Designated Auction</h4><table class="cp-tb"><thead><tr><th>Name</th><th class="n">White</th><th class="n">Red / Black</th></tr></thead><tbody>${loRows}</tbody></table></div>`
     :`<div class="cp-lo"><h4>Leftover · Designated Auction</h4><div class="cp-none">ไม่มีเศษขนนกเหลือรอบนี้</div></div>`;
-  return capTop_('leftover','Leftover · Designated Auction',w.date?wDay_(w.date)+' '+String(w.date).slice(0,4):null,'ผู้รับเศษขนนกตามผลสุ่มพิเศษ')
+  return capTop_('leftover','Leftover · Designated Auction',w.date?wDay_(w.date)+' '+String(w.date).slice(0,4):null,'ผู้รับเศษขนนก')
     +`<div class="cp-g6 one">${body}</div>`
-    +capFoot_(['แถวแรกคือ Auction Admin ตามด้วยผู้ที่สุ่มได้ตามคิว']);
+    +capFoot_(['แถวแรกคือ Auction Admin แถวถัดไประบุด้วยเลขลำดับ']);
 }
 
 /* 6 · อาชีพที่ไม่ตรงกับทะเบียน */
@@ -4857,13 +4857,13 @@ function loConfuse_(){
   });
   return out;
 }
-function loNameOpts_(cur){
+function loNameOpts_(cur,k){
   var names=(members||[]).map(function(m){return String(m.ign||'').trim()}).filter(Boolean);
   if(cur&&names.indexOf(cur)<0)names.push(cur);
   names.sort(nameCmp_);
   var cf=loConfuse_();
-  return '<option value="">เลือกสมาชิก…</option>'+names.map(function(n){
-    var lb=cf[n]?(n+' · '+cf[n]):n;
+  return '<option value="">#'+k+'</option>'+names.map(function(n){
+    var lb=(n===cur?'#'+k+' · ':'')+(cf[n]?(n+' · '+cf[n]):n);
     return '<option value="'+esA_(n)+'"'+(n===cur?' selected':'')+'>'+esc_(lb)+'</option>';}).join('');
 }
 /* คนนี้ได้ขนนกจากคิวประมูลรอบนี้ไปแล้วเท่าไหร่ — ใช้กันไม่ให้รวมกับเศษแล้วเกินเพดานเกม */
@@ -4886,27 +4886,7 @@ function renderLeftover(){
   if(!wN&&!rN){body.innerHTML='<tr><td colspan="'+COLS+'" class="empty">ไม่มีของเหลือ</td></tr>';return}
   var rw=getRewardValues();
   var capW=Math.max(1,(rw&&rw.limWhite)||1), capR=Math.max(1,(rw&&rw.limRed)||1);
-  /* วันในเซิร์ฟ: เศษแจกให้ Guild Helper ของวันนั้นก่อน · ไม่งั้นใช้ชื่อตั้งต้น */
-  var loNames=(_aucAutoWar&&(String(_aucAutoWar.cross_server||'').trim()==='N'||new Date(_aucAutoWar.date+'T00:00:00').getDay()===0))?ghHelpersForDate_(_aucAutoWar.date):[]; /* 22 พ.ย.: วัน Overrun (อาทิตย์) ข้ามเซิร์ฟเสมอ แต่ Leftover ใช้ Auction Admin + ผู้ที่สุ่มพิเศษตามคิว · ห้ามตกไปชื่อตั้งต้น */
-  /* R-088: วันในเซิร์ฟ — ช่อง 1-4 = ผู้ที่ถูกสุ่มพิเศษ · ช่อง 5 = Auction Admin (ป้ายคงที่ ไม่ผ่านการสุ่ม) · มีรายชื่อสุ่มแล้วเท่านั้น */
-  /* ล็อกแถวแรก = Auction Admin เสมอ (ค่าไม่ดิ้น) ตามด้วยผู้ที่สุ่มได้เรียงตามคิว · ทุกบรรทัดต้องมีเจ้าของจากการสุ่ม ไม่มีช่องว่าง/ชื่อตั้งต้น */
-  /* 29 พ.ย.: ตัดคนออกกิลด์/ไม่ใช่ ACTIVE ออกจากรายชื่อสุ่ม */
-  if(typeof members!=='undefined'&&members&&members.length){ loNames=loNames.filter(function(n){var k=mKey_(String(n||'').trim(),''); return members.some(function(m){var st=String(m.status||'').toUpperCase(); return (st==='ACTIVE'||st==='ABSENT')&&mKey_(String(m.ign||'').trim(),'')===k}); }); }
-  var loDrawn=loNames.length>0;
-  if(loDrawn){ loNames=[GH_FIXED].concat(loNames); } /* จำนวนบรรทัดตามสูตรเพดาน (Auction Admin นับเป็นบรรทัดที่ 1) · คนสุ่มที่เกินเป็นตัวสำรองเมื่อมีคน Skip */
-  /* คนสำรอง = คิวสุ่มพิเศษที่ยัง pending เรียงตามลำดับ · ข้ามคนที่ได้คิวหลักวันนี้ (กันซ้ำ) และคนที่อยู่ในรายชื่อแล้ว · ใช้เมื่อกด Skip */
-  var loRes=[];
-  if(loDrawn){
-    var _in={}; loNames.forEach(function(n){_in[mKey_(n,'')]=1});
-    loRes=(_aucSpecial||[]).filter(function(r){return String(r.status||'').trim()==='pending'&&String(r.member_name||'').trim()})
-      .filter(function(r){ /* 22 พ.ย.: ตัดคนออกกิลด์/ไม่ใช่ ACTIVE ออกจากตัวสำรอง (ไม่มีรายชื่อสมาชิก = ไม่กรอง) */ if(typeof members==='undefined'||!members||!members.length)return true; var k=mKey_(String(r.member_name||'').trim(),''); return members.some(function(m){var st=String(m.status||'').toUpperCase(); return (st==='ACTIVE'||st==='ABSENT')&&mKey_(String(m.ign||'').trim(),'')===k}); })
-      .sort(function(a,b){return (+a.position||0)-(+b.position||0)})
-      .map(function(r){return String(r.member_name).trim()})
-      .filter(function(n){var k=mKey_(n,''); if(_in[k]||loGot_(dist,n))return false; _in[k]=1; return true});
-  }
-  /* 1 ธ.ค.: ค่าตั้งต้นของ Leftover = Auction Admin → คิว 1 → คิว 2 → … (เจ้าของเลือกผู้รับเองได้ทุกช่อง · ไม่สุ่ม) */
-  var loQDef_=(function(){var seen={},out=[];(getDistQueue_()||[]).forEach(function(r){var n=String(r.member_name||'').trim();if(!n)return;var k=mKey_(n,'');if(seen[k]||loGot_(dist,n))return;if(typeof members!=='undefined'&&members&&members.length&&!members.some(function(m){var st=String(m.status||'').toUpperCase();return (st==='ACTIVE'||st==='ABSENT')&&mKey_(String(m.ign||'').trim(),'')===k}))return;seen[k]=1;out.push(n)});return out})();
-  function loNameAt_(i){ if(i===0)return GH_FIXED; if(_loPick[i]!=null)return _loPick[i]; if(loDrawn)return (i<loNames.length)?loNames[i]:(loRes[i-loNames.length]||''); return loNames[i]||loQDef_[i-1]||''; }
+  function loNameAt_(i){ return i===0 ? GH_FIXED : (_loPick[i]||''); }
   /* รายชื่อผู้รับ = ไล่ตามลำดับ ข้ามคนที่กด Skip จนครบจำนวนที่ต้องหาร (คนที่ Skip ยังแสดงให้เห็นเพื่อคืนได้)
      ไม่ใส่จำนวนคน = ระบบหาให้พอรับเศษหมดเหมือนเดิม · ต้องรู้ชื่อก่อน ถึงรู้ว่าคนนั้นรับเศษได้อีกเท่าไหร่
      (คนที่อยู่ในคิวรอบนี้แล้วเพดานเหลือน้อยกว่าคนอื่น) */
@@ -4946,7 +4926,7 @@ function renderLeftover(){
   slots.forEach(function(x){
     var k=x.i, name=x.name;
     if(x.skip){
-      out.push('<tr class="lo-gone"><td><b>'+(name?esc_(name):'#'+(k+1))+'</b></td><td colspan="2">'+sb_('skipped','Skipped')+'</td>'
+      out.push('<tr class="lo-gone"><td><b>'+(k===0?esc_(GH_FIXED):'#'+k+(name?' · '+esc_(name):''))+'</b></td><td colspan="2">'+sb_('skipped','Skipped')+'</td>'
         +'<td class="lo-st">'+(ADMIN?'<button class="u" onclick="loSkip('+k+',0)">↺ คืน</button>':'')+'</td></tr>');
       return;
     }
@@ -4966,8 +4946,8 @@ function renderLeftover(){
     var sel=(k===0)
       ? '<b>'+esc_(GH_FIXED)+'</b>'
       : ADMIN
-      ? '<select class="lo-sel'+(name?'':' empty')+'" onchange="loPick('+k+',this.value)">'+loNameOpts_(name)+'</select>'
-      : '<b>'+(name?esc_(name):'#'+(k+1))+'</b>';
+      ? '<select class="lo-sel'+(name?'':' empty')+'" onchange="loPick('+k+',this.value)">'+loNameOpts_(name,k)+'</select>'
+      : '<b>#'+k+(name?' · '+esc_(name):'')+'</b>';
     var st=ADMIN
       ? '<span class="dd-act">'+(done?'<button class="u" title="ย้อนเป็นรอ" onclick="loTap('+k+')">↺</button>':'<button onclick="loTap('+k+')">'+sb_('done','Done')+'</button><button class="sk" onclick="loSkip('+k+',1)">'+sb_('skipped','Skip')+'</button>')+'</span>'
       : (done?'<span class="dd-st y">'+sb_('done','ดึงแล้ว')+'</span>':'<span class="dd-st">'+sb_('pending','รอ')+'</span>');
