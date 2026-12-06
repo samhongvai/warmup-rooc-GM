@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261205f';
+  var WM_BUILD='20261206a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -5474,6 +5474,11 @@ async function peSave(){
     applyMode(); renderParty(); try{renderMembers();renderStats();}catch(e){}
     toast('บันทึกแล้ว · '+res.log.length+' รายการ'+(res.discord==='queued'?' · ส่งคำสั่งแก้ประกาศตี้ใน Discord แล้ว (ถ้ามีกล่องของวันนี้)':'')+((res.warn||[]).length?' · ⚠ '+res.warn.join(' / '):''), null, (res.warn||[]).length>0);
   }catch(e){
+    const reason=String(e);
+    if(/^Party \d+ เต็มแล้ว$/.test(reason)){
+      toast('ยังไม่ได้บันทึก · '+reason+' · เก็บรายการแก้ไว้แล้ว แก้ผังหรือกด Cancel',null,true);
+      return;
+    }
     /* เซิร์ฟเวอร์ยกเลิกทั้งชุดเมื่อมีข้อผิดพลาด หน้าเว็บต้องย้อนตามให้ตรงกัน
        ของเดิมทิ้งรายการที่แก้ไว้ค้าง กด Save อีกกี่ครั้งก็เด้งข้อความเดิม */
     if(_pe.snap)members=_pe.snap;
