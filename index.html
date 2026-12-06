@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261206a';
+  var WM_BUILD='20261206b';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1032,6 +1032,10 @@ body.is-admin .wr-adm2{display:table-cell}
 .ed-bar.on .ed-sw{background:var(--green);border-color:var(--green)}
 .ed-bar.on .ed-sw i{left:19px;background:#10201B}
 .ed-note{margin-left:auto;font-size:11.5px;color:var(--muted);text-align:right}
+.pe-view{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pe-class-filter{margin-bottom:8px;font-size:12px}.pe-class-filter summary{cursor:pointer;color:var(--text)}
+.pe-class-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pe-class-options label{white-space:nowrap}
+.pe-pool .chip .jic{margin-right:4px;vertical-align:middle}
 .pe-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--green-dim);border:1px solid var(--green-b);border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:13px}
 .pe-bar b{color:var(--green)}.pe-bar .sp{flex:1}
 .pe-chg{color:var(--orange);font-weight:700}
@@ -2220,8 +2224,22 @@ let ADMIN=(()=>{const v=window.__WARMUP_ADMIN__; if(!v)return window.__WARMUP_AD
 /* R-A (1 ธ.ค. 69) แอดมินบน GitHub Pages: Worker /auth/me บอก admin:true (ตรวจจาก Rules admin_ids) → เปิดเมนูแอดมิน · ปุ่มทั้งอ่านและบันทึกเรียก Worker /admin/call ทางเดียว (3 ธ.ค. 69 เลิกพาไปหน้า Apps Script) */
 window.addEventListener('warmup-admin-w',function(){ if(ADMIN)return; ADMIN={email:'',prefs:{},viaWorker:true}; try{ admInit_(); }catch(e){} try{ if(typeof sw==='function'&&typeof _currentPage!=='undefined'&&_currentPage)sw(_currentPage); }catch(e){} });
 /* โหมดแก้ไข — ปิดไว้เสมอตอนเปิดหน้า ปิดอยู่แล้วหน้าตาเท่ากับที่สมาชิกเห็น */
-let _edit=false;
-const EDIT=()=>!!(ADMIN&&_edit);
+let _edit=false, _partyAdminView=true;
+const EDIT=()=>!!(ADMIN&&(_currentPage==='party'?_partyAdminView:_edit));
+function partyViewSwitch_(){
+  if(!ADMIN)return '';
+  return `<div class="pe-view" role="group" aria-label="Party view">
+    <button type="button" class="adm-btn${_partyAdminView?' pri':''}" aria-pressed="${_partyAdminView}" onclick="partySetView_(true)">Admin View</button>
+    <button type="button" class="adm-btn${!_partyAdminView?' pri':''}" aria-pressed="${!_partyAdminView}" onclick="partySetView_(false)">Member View</button>
+  </div>`;
+}
+function partySetView_(showAdmin){
+  if(!ADMIN||_partyAdminView===showAdmin||document.body.classList.contains('adm-busy'))return;
+  if(!showAdmin&&_pe.ops.length){toast('มีรายการแก้ที่ยังไม่ได้บันทึก · กด Save หรือ Cancel ก่อนสลับมุมมอง',null,true);return;}
+  _partyAdminView=showAdmin;
+  _pe.sel=null; _pe.swp=null;
+  renderParty();
+}
 function edSwitch_(note){
   if(!ADMIN)return '';
   return `<div class="ed-bar${_edit?' on':''}" onclick="edToggle()">
@@ -3533,7 +3551,7 @@ function renderPartyBoard(){
   const secMax=secPts.length?secPts[secPts.length-1]:null;
   const secLabel=secMax?`Party 9–${secMax}`:'Party 9+';
   const editBtn='';
-  const peTop=edSwitch_('เปิดอยู่ · แก้หัวตี้ ลา และย้ายคนได้')+(EDIT()?peTop_():'');
+  const peTop=partyViewSwitch_()+(EDIT()?peTop_():'');
   const absList=sorted.map(p=>({p,names:pts[p].filter(isLeaveNote).map(x=>x.ign)})).filter(x=>x.names.length);
   /* 29 พ.ย.: คนลาที่ไม่อยู่ตี้ใดเลยก็ต้องขึ้นว่าลา (เจ้าของสั่ง · บางทีเห็นว่าลาเลยไม่ใส่ตี้) */
   const noPartyAbs=members.filter(m=>!m.party&&isLeaveNote(m)&&!/^(ARCHIVED|WAITLIST)$/i.test(String(m.status||'').trim())).map(x=>x.ign);
@@ -5345,11 +5363,25 @@ const esc_=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 function peRowAttr_(m){ return (_pe.sel===m.ign?' pe-sel':(_pe.sel?' pe-cand':''))+(_pe.dirty.has(m.ign)?' pe-dirty':''); }
 function peFind_(name){ return members.find(m=>m.ign===name); }
 function peBegin_(){ if(!_pe.snap)_pe.snap=members.map(m=>({...m})); }
+const peClassSelection_={GL:new Set(),OR:new Set()};
+let peClassOpen_=false;
+function peClassSet_(input){
+  const picked=peClassSelection_[_mode];
+  if(input.checked)picked.add(input.value); else picked.delete(input.value);
+  peClassOpen_=true; renderParty();
+  Array.from(document.querySelectorAll('.pe-class-options input')).find(el=>el.value===input.value)?.focus();
+}
+function peClassOf_(m){return classOf(m)||'Unknown Class';}
+function peClassMatches_(m){const selected=peClassSelection_[_mode];return !selected.size||selected.has(peClassOf_(m));}
 function peTop_(){
   const n=_pe.ops.length;
   const poolAll=members.filter(m=>!m.party&&String(m.status||'').toUpperCase()!=='ARCHIVED');
-  const pool=poolAll.filter(m=>!isLeaveNote(m)), poolL=poolAll.filter(m=>isLeaveNote(m));
-  const chipsOf=L=>L.map(m=>{const q=esc_(m.ign).replace(/'/g,"\\'");return `<span class="chip${sel===m.ign?' pe-sel':''}" onclick="pePool('${q}')">${esc_(m.ign)}</span>`}).join('');
+  const picked=peClassSelection_[_mode];
+  const visible=poolAll.filter(peClassMatches_);
+  const pool=visible.filter(m=>!isLeaveNote(m)), poolL=visible.filter(m=>isLeaveNote(m));
+  const classes=Array.from(new Set([...poolAll.map(peClassOf_),...picked])).sort(nameCmp_);
+  const filter=classes.length?`<details class="pe-class-filter" ${peClassOpen_?'open':''} ontoggle="peClassOpen_=this.open"><summary>Class${picked.size?' · '+picked.size:''}</summary><div class="pe-class-options">${classes.map(c=>`<label><input type="checkbox" value="${esc_(c)}" ${picked.has(c)?'checked':''} onchange="peClassSet_(this)"> ${esc_(c)}</label>`).join('')}</div></details>`:'';
+  const chipsOf=L=>L.map(m=>{const q=esc_(m.ign).replace(/'/g,"\\'");return `<span class="chip${sel===m.ign?' pe-sel':''}" onclick="pePool('${q}')" title="${esc_(peClassOf_(m))}">${jobIcon_(peClassOf_(m),14)}${esc_(m.ign)}</span>`}).join('');
   const sel=_pe.sel;
   return `<div class="pe-bar">🟢 <b>โหมดแอดมิน</b> · กำลังแก้ผัง <b>${_mode==='OR'?'Overrun':'Guild League'}</b> · แก้หัวตี้ · ลา · ย้าย/สลับคน<span class="sp"></span>
       ${n?`<span class="pe-chg">แก้ไว้ ${n} จุด ยังไม่บันทึก</span>`:''}
@@ -5359,6 +5391,7 @@ function peTop_(){
     <div class="pe-legend"><span>★ ตั้งเป็นหัวตี้</span><span>🌙 ลา · กดซ้ำเพื่อยกเลิก</span><span>✕ เอาคนลาออกจากตี้</span><span>⇄ เลือกคน แล้วกดคนอื่นเพื่อสลับ หรือกดช่องว่างเพื่อย้าย</span></div>
     ${_pe.swp?`<div class="pe-hint">⇄ เลือก <b>Party ${_pe.swp}</b> แล้ว — กด ⇄ ที่หัวตี้ที่จะสลับด้วย · กดตี้เดิมอีกครั้งเพื่อยกเลิก</div>`:''}
     ${sel?`<div class="pe-hint">⇄ เลือก <b>${esc_(sel)}</b> แล้ว — กดชื่อคนในตี้อื่นเพื่อสลับ · กดช่องว่างเพื่อย้าย · กด ⇄ อีกครั้งเพื่อยกเลิก</div>`:''}
+    ${filter}${picked.size&&!visible.length?'<div class="pe-hint">ไม่มีตัวละครตรงกับอาชีพที่เลือก</div>':''}
     ${pool.length?`<div class="pe-pool"><b>ยังไม่ได้จัดเข้าตี้</b> (${pool.length}) <small>กดชื่อเพื่อเลือก แล้วกดช่องว่างในตี้</small><br>${chipsOf(pool)}</div>`:''}
     ${poolL.length?`<div class="pe-pool pe-pool-leave"><b>🌙 ลา · ยังไม่ได้จัดเข้าตี้</b> (${poolL.length}) <small>ดึงเข้าตี้ได้เหมือนปกติ</small><br>${chipsOf(poolL)}</div>`:''}`;
 }
@@ -7547,7 +7580,7 @@ function enhance(){
   if(edit){
     var pb=q('.pe-bar',root);
     if(pb&&!q('.pe2-help',root))pb.insertAdjacentHTML('afterend','<div class="pe2-help"><b>แตะชื่อ</b> เพื่อเลือก (หรือกดปุ่ม ★ หัวตี้ · 🌙 ลา · ⇄ เลือก ข้างชื่อ) แล้วใช้ปุ่มด้านล่าง · <b>ลากชื่อ</b> (มือถือ: กดค้างแล้วลาก) ไปวางบนอีกคนเพื่อสลับ หรือบน ＋ เพื่อย้าย · <b>แตะ ＋</b> เพื่อเลือกจากคนที่ยังไม่มีตี้ · ทุกอย่างอยู่ในเครื่องจนกว่าจะกด Save</div>');
-    qa('.pe-pool',root).forEach(function(pl){ var isL=pl.classList.contains('pe-pool-leave'); qa('.chip',pl).forEach(function(c){c.remove()}); var L=pool().filter(function(m){return isLeaveNote(m)===isL}); L.forEach(function(m){ var s=document.createElement('span'); s.className='chip'+(_pe.sel===K(m)?' pe-sel':''); s.setAttribute('data-id',K(m)); s.title='#'+m.char_id; s.textContent=m.ign; s.onclick=function(){ if(Date.now()-lastDrag<350)return; pePool(K(m)); }; pl.appendChild(s); }); var sm=q('small',pl); if(sm)sm.textContent=isL?'แตะเพื่อเลือก หรือลากไปวางที่ ＋ ในตี้ (ดึงเข้าตี้ได้เหมือนปกติ)':'แตะเพื่อเลือก หรือลากไปวางที่ ＋ ในตี้'; });
+    qa('.pe-pool',root).forEach(function(pl){ var isL=pl.classList.contains('pe-pool-leave'); qa('.chip',pl).forEach(function(c){c.remove()}); var L=pool().filter(function(m){return peClassMatches_(m)&&isLeaveNote(m)===isL}); L.forEach(function(m){ var s=document.createElement('span'); s.className='chip'+(_pe.sel===K(m)?' pe-sel':''); s.setAttribute('data-id',K(m)); s.title=peClassOf_(m); s.innerHTML=jobIcon_(peClassOf_(m),14); s.appendChild(document.createTextNode(m.ign)); s.onclick=function(){ if(Date.now()-lastDrag<350)return; pePool(K(m)); }; pl.appendChild(s); }); var sm=q('small',pl); if(sm)sm.textContent=isL?'แตะเพื่อเลือก หรือลากไปวางที่ ＋ ในตี้ (ดึงเข้าตี้ได้เหมือนปกติ)':'แตะเพื่อเลือก หรือลากไปวางที่ ＋ ในตี้'; });
   }
   drawBar();
 }
