@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261206c';
+  var WM_BUILD='20261206d';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1023,6 +1023,7 @@ body.is-admin .wr-adm2{display:table-cell}
 .win-h b{font-size:14px}
 .win-h span{font-size:11.5px;color:var(--muted)}
 .win-h .sp{flex:1}
+.ms-details{color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:15px;width:min(32rem,calc(100% - 24px));max-height:80dvh;padding:14px}.ms-details::backdrop{background:#0008}.ms-details header{display:flex;justify-content:space-between;align-items:center;gap:8px}.ms-details h2{font-size:16px;margin:0}.ms-details dl{margin:10px 0}.ms-details dl div{display:grid;grid-template-columns:minmax(7rem,1fr) 1.4fr;gap:8px;padding:4px 0}.ms-details dd{margin:0;overflow-wrap:anywhere}.ms-details dt{color:var(--muted);overflow-wrap:anywhere}.ms-details-link{margin:4px}
 .ed-bar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 13px;margin-bottom:10px;font-size:13px;cursor:pointer;user-select:none}
 .ed-bar.on{background:var(--green-dim);border-color:var(--green-b)}
 .ed-bar b{font-size:13px}
@@ -2245,7 +2246,7 @@ function adminViewHasDraft_(){
 function setGlobalAdminView_(showAdmin){
   if(!_verifiedAdmin||showAdmin===!!ADMIN)return;
   if(!showAdmin&&adminViewHasDraft_()){toast('มีรายการแก้ค้าง · กด Save หรือ Cancel ก่อนสลับมุมมอง',null,true);return;}
-  if(!showAdmin){_pe.sel=null;_pe.swp=null;_msAll=null;_rp=null;_ruRows=null;_fnRows=null;}
+  if(!showAdmin){closeMemberDetails_();_pe.sel=null;_pe.swp=null;_msAll=null;_rp=null;_ruRows=null;_fnRows=null;}
   _adminViewRevision++; _memberPreview=!showAdmin; ADMIN=showAdmin?_verifiedAdmin:null;
   try{localStorage.setItem('warmup_admin_view',showAdmin?'admin':'member');}catch(e){}
   adminViewChrome_();
@@ -2692,6 +2693,35 @@ function debouncedRenderMembers(){
   clearTimeout(_mSearchT);
   _mSearchT=setTimeout(renderMembers,150);
 }
+let _memberDetailsRequest=0;
+function closeMemberDetails_(){
+  _memberDetailsRequest++; const dialog=document.getElementById('member-details');
+  if(dialog){if(dialog.open)dialog.close();dialog.replaceChildren();}
+}
+async function openMemberDetails_(button){
+  if(!ADMIN)return;
+  const id=button.dataset.memberId,name=button.dataset.memberName;
+  let dialog=document.getElementById('member-details');
+  if(!dialog){dialog=document.createElement('dialog');dialog.id='member-details';dialog.className='ms-details';document.body.append(dialog);dialog.addEventListener('cancel',closeMemberDetails_);}
+  const request=++_memberDetailsRequest;
+  const bar=document.createElement('header'), heading=document.createElement('h2'), close=document.createElement('button'), body=document.createElement('div');
+  heading.textContent='Member Details'; close.textContent='Close'; close.type='button'; close.className='adm-btn'; close.onclick=closeMemberDetails_;
+  bar.append(heading,close);body.textContent='กำลังโหลด…';dialog.replaceChildren(bar,body);if(!dialog.open)dialog.showModal();
+  const labels={character_id:'Character ID',character_name:'Character Name',discord_id:'Discord Name',discord_uid:'Discord ID',alt_discord_uid:'Alt Discord ID',class_gl:'Class (GL)',class_or:'Class (OR)'};
+  try{
+    const data=await admCall('admAllMembers',{view:'details',id,name});
+    if(!ADMIN||request!==_memberDetailsRequest)return;
+    if(!Array.isArray(data?.fields))throw Error('Invalid details');
+    const list=document.createElement('dl');
+    const add=(key,value)=>{const row=document.createElement('div'),term=document.createElement('dt'),desc=document.createElement('dd');term.textContent=key;desc.textContent=value||'—';row.append(term,desc);list.append(row);};
+    if(data.isAlt)add('Main Character',data.main||'Needs Review');
+    for(const field of data.fields)add(labels[field.key]||field.key,field.value);
+    body.replaceChildren(list);
+  }catch(e){if(ADMIN&&request===_memberDetailsRequest)body.textContent='โหลดรายละเอียดไม่สำเร็จ';}
+}
+function memberDetailsButton_(m){
+  return ADMIN?` <button type="button" class="adm-btn ms-details-link" data-member-id="${esA_(m.char_id||'')}" data-member-name="${esA_(m.ign)}" onclick="openMemberDetails_(this)">Details</button>`:'';
+}
 function renderMembers(){
   const q=(document.getElementById('search-m').value||'').toLowerCase(),fc=document.getElementById('fc').value,ft=document.getElementById('ft').value,fp=document.getElementById('fp').value;
   /* Archived กับ Waitlist เลือกได้เฉพาะตอนเปิด Edit mode — ปิดแล้วต้องล้างทิ้ง ไม่งั้นค้างกรองแบบมองไม่เห็น */
@@ -2717,7 +2747,7 @@ function renderMembers(){
     const gfBadge=fld?`<span class="gf gf-${fld==='Elite'?'e':'s'}">${fld}</span>`:'<span style="color:var(--faint)">—</span>';
     return`<tr>
       <td class="m-num">${i+1}</td>
-      <td style="font-weight:600">${EDIT()?mnCell_(m):m.ign}</td>
+      <td style="font-weight:600">${EDIT()?mnCell_(m):m.ign}${memberDetailsButton_(m)}</td>
       <td style="font-size:12px;color:var(--text)">${EDIT()?clsGlCell:clsGl}</td>
       <td style="font-size:12px">${EDIT()?clsOrCell:orHtml}</td>
       <td style="font-family:var(--font-pixel);font-size:11px;color:var(--orange-l)">${m.party||'—'}</td>
