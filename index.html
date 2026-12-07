@@ -3763,15 +3763,23 @@ function capRewards_(){
 }
 /* 5b · Leftover / Designated Auction — รูปแยกจากตารางแจกการ์ดปกติ (R-088 · 5 พ.ย.) */
 function capLeftover_(){
-  try{renderLeftover();}catch(e){}
+  renderLeftover();
   const lo=document.getElementById('lo-body');
-  const loRows=lo&&!/class="empty"|au-empty2/.test(lo.innerHTML)?lo.innerHTML.replace(/<button[\s\S]*?<\/button>/g,''):'';
+  const rows=Array.from(lo.querySelectorAll('tr[data-leftover-slot]'), row=>{
+    const slot=Number(row.dataset.leftoverSlot);
+    const label=slot===0?GH_FIXED:'#'+slot;
+    return `<tr><td><b>${esc_(label)}</b></td><td>${esc_(row.cells[1].textContent)}</td><td>${esc_(row.cells[2].textContent)}</td></tr>`;
+  });
+  const notice=lo.querySelector('.lo-unallocated, .au-empty2');
   const w=_aucAutoWar||{};
-  const body=loRows
-    ?`<div class="cp-lo"><h4>Leftover · Designated Auction</h4><table class="cp-tb"><thead><tr><th>Name</th><th class="n">White</th><th class="n">Red / Black</th></tr></thead><tbody>${loRows}</tbody></table></div>`
-    :`<div class="cp-lo"><h4>Leftover · Designated Auction</h4><div class="cp-none">ไม่มีเศษขนนกเหลือรอบนี้</div></div>`;
-  return capTop_('leftover','Leftover · Designated Auction',w.date?wDay_(w.date)+' '+String(w.date).slice(0,4):null,'ผู้รับเศษขนนก')
-    +`<div class="cp-g6 one">${body}</div>`
+  const table=rows.length
+    ?`<table class="cp-tb"><thead><tr><th>Slot</th><th>White</th><th>Red / Black</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+    :'';
+  const note=notice||!rows.length
+    ?`<div class="cp-none">${esc_(notice?notice.textContent:'ไม่มีเศษขนนกเหลือรอบนี้')}</div>`
+    :'';
+  return capTop_('leftover','Leftover · Designated Auction',w.date?wDay_(w.date)+' '+String(w.date).slice(0,4):null,'ช่วงช่องเศษขนนก')
+    +`<div class="cp-g6 one"><div class="cp-lo"><h4>Leftover · Designated Auction</h4>${table}${note}</div></div>`
     +capFoot_(['แถวแรกคือ Auction Admin แถวถัดไประบุด้วยเลขลำดับ']);
 }
 
@@ -4963,7 +4971,7 @@ function renderLeftover(){
     var st=ADMIN
       ? '<span class="dd-act">'+(done?'<button class="u" title="ย้อนเป็นรอ" onclick="loTap('+k+')">↺</button>':'<button onclick="loTap('+k+')">'+sb_('done','Done')+'</button><button class="sk" onclick="loSkip('+k+',1)">'+sb_('skipped','Skip')+'</button>')+'</span>'
       : (done?'<span class="dd-st y">'+sb_('done','ดึงแล้ว')+'</span>':'<span class="dd-st">'+sb_('pending','รอ')+'</span>');
-    out.push('<tr'+(warn?' class="lo-row"':'')+'><td>'+sel+'</td>'
+    out.push('<tr data-leftover-slot="'+k+'"'+(warn?' class="lo-row"':'')+'><td>'+sel+'</td>'
       +'<td>'+(wq?fmtSlots(ws,wq):'—')+'</td><td>'+(rq?fmtSlots(rs,rq):'—')+'</td>'
       +'<td class="lo-st">'+st+'</td></tr>'+warn);
   });
@@ -4972,7 +4980,7 @@ function renderLeftover(){
     var rest=[];
     if(AW.left>0)rest.push('White '+AW.left);
     if(AR.left>0)rest.push('Red / Black '+AR.left);
-    out.push('<tr class="lo-warn"><td colspan="'+COLS+'"><span class="wh-miss">ยังไม่มีคนรับ '+rest.join(' · ')+' — ทุกคนในตารางชนเพดานแล้ว '+(nIn>0?'เพิ่มจำนวนคนหรือแจกเอง':'เพิ่มคนหรือแจกเอง')+'</span></td></tr>');
+    out.push('<tr class="lo-warn lo-unallocated"><td colspan="'+COLS+'"><span class="wh-miss">ยังไม่มีคนรับ '+rest.join(' · ')+' — ทุกคนในตารางชนเพดานแล้ว '+(nIn>0?'เพิ่มจำนวนคนหรือแจกเอง':'เพิ่มคนหรือแจกเอง')+'</span></td></tr>');
   }
   body.innerHTML=out.join('')||'<tr><td colspan="'+COLS+'" class="empty">—</td></tr>';
   loBtn_();
