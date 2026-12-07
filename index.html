@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261206e';
+  var WM_BUILD='20261207a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -3604,7 +3604,7 @@ function renderPartyBoard(){
 
 /* ══ CAPTURE ══ ภาพสำหรับแปะดิสคอร์ด — ทุกคนกดได้
    5 หน้า party · helper · queue · war · rewards · แผ่นกว้างคงที่ 1100px แล้วแปลงเป็น PNG ด้วย html2canvas */
-let _capBusy=false,_capKind='party',_capFmt='png';
+let _capBusy=false,_capRevision=0,_capKind='party',_capFmt='png';
 function capFmt(f){_capFmt=f;capOpen(_capKind);}
 const CAP_M={party:['⚔','Party'],helper:['🎲','Special Auction'],queue:['🎴','Auction queue'],war:['🏆','War result'],rewards:['🎁','Rewards'],leftover:['🪶','Leftover'],cls:['🧭','Class check']};
 const capNow_=()=>{const d=new Date();return{day:d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}),hm:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};};
@@ -3796,6 +3796,7 @@ function capAucKind_(){const b=document.querySelector('#page-auction .au-tab.act
   const t=b?b.dataset.tab:'calc'; return t==='designated'?'helper':t==='manage'?'queue':'rewards';}
 function capWarKind_(){return _warTab==='rewards'?'rewards':'war';}
 function capOpen(kind){
+  _capRevision++; _capBusy=false; capHideImg_();
   _capKind=CAP_B[kind]?kind:'party';
   let ov=document.getElementById('cap-ov');
   if(!ov){ov=document.createElement('div');ov.id='cap-ov';ov.className='cap-ov';document.body.appendChild(ov);}
@@ -3821,14 +3822,18 @@ function capOpen(kind){
   ov.style.display='flex';
   document.body.style.overflow='hidden';
 }
-function capClose(){capHideImg_();const ov=document.getElementById('cap-ov');if(ov)ov.style.display='none';document.body.style.overflow='';}
+function capClose(){_capRevision++;_capBusy=false;capHideImg_();const ov=document.getElementById('cap-ov');if(ov)ov.style.display='none';document.body.style.overflow='';}
+function capDeadline_(pending,ms,message){
+  let timer;
+  return Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));
+}
 function capLib_(){
   if(window.html2canvas)return Promise.resolve(window.html2canvas);
   return new Promise((res,rej)=>{const s=document.createElement('script');
     s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
     const tm=setTimeout(()=>rej(new Error('โหลดตัวสร้างภาพช้าเกิน 20 วินาที · ลองเปิดเว็บใน Safari/Chrome แทนแอป Discord')),20000);
     s.onload=()=>{clearTimeout(tm);window.html2canvas?res(window.html2canvas):rej(new Error('โหลดไม่สำเร็จ'));};
-    s.onerror=()=>rej(new Error('โหลดตัวสร้างภาพไม่ได้ ต้องต่อเน็ต'));
+    s.onerror=()=>{clearTimeout(tm);rej(new Error('โหลดตัวสร้างภาพไม่ได้ ต้องต่อเน็ต'));};
     document.head.appendChild(s);});
 }
 /* มือถือ/แท็บเล็ต: ดาวน์โหลดผ่านลิงก์หลังรอสร้างภาพมักไม่ทำงาน (iOS Safari ปล่อยสิทธิ์การกด · เว็บในแอป Discord ไม่รับ download) → โชว์รูปเต็มให้กดค้างบันทึกลงอัลบั้ม */
@@ -3845,7 +3850,9 @@ function capShowImg_(blob,name){
 function capHideImg_(){const d=document.getElementById('cap-img'); if(!d)return; try{URL.revokeObjectURL(d.dataset.url);}catch(e){} d.remove();}
 async function capPng(how){
   if(_capBusy)return; _capBusy=true;
-  const set=t=>{const e=document.getElementById('cap-msg');if(e)e.textContent=t;};
+  const revision=_capRevision;
+  const current=()=>revision===_capRevision;
+  const set=t=>{if(!current())return;const e=document.getElementById('cap-msg');if(e)e.textContent=t;};
   try{
     /* v4 ธ.ค. · มือถือ: ผังตี้ให้ Worker ถ่ายรูป (ทางเดียวกับรูปที่บอทโพสต์ใน Discord) ไม่ให้มือถือวาดเอง · พลาด = ถอยไปวาดบนมือถือเหมือนเดิม */
     if(how==='dl'&&capIsTouch_()&&_capKind==='party'){
@@ -3853,19 +3860,23 @@ async function capPng(how){
         set('ขั้น 1/2 · ให้เซิร์ฟเวอร์ถ่ายรูป (รอ 10–30 วินาที)...');
         let tk=''; try{ tk=localStorage.getItem('warmup_auth_v1')||''; }catch(e){}
         const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),55000);
-        const r=await fetch('https://warmup-discord.sdmmaruko.workers.dev/api/shot?kind=party'+(_mode==='OR'?'&or=1':''),{headers:{authorization:'Bearer '+tk},signal:ctl.signal});
-        clearTimeout(tm);
-        if(!r.ok){ let why=''; try{ why=(await r.json()).reason; }catch(e){} throw new Error('เซิร์ฟเวอร์ตอบ '+r.status+(why?' '+why:'')); }
-        const blob=await r.blob();
+        let r;
+        try{r=await fetch('https://warmup-discord.sdmmaruko.workers.dev/api/shot?kind=party'+(_mode==='OR'?'&or=1':''),{headers:{authorization:'Bearer '+tk},signal:ctl.signal});}
+        finally{clearTimeout(tm);}
+        if(!current())return;
+        if(!r.ok){ let why=''; try{ why=(await capDeadline_(r.json(),2000,'อ่านรายละเอียดภาพไม่สำเร็จ')).reason; }catch(e){} throw new Error('เซิร์ฟเวอร์ตอบ '+r.status+(why?' '+why:'')); }
+        const blob=await capDeadline_(r.blob(),10000,'ดาวน์โหลดภาพจากเซิร์ฟเวอร์นานเกินไป');
+        if(!current())return;
         if(!blob||blob.size<2000)throw new Error('ภาพที่ได้ว่าง');
         set('ขั้น 2/2 · ได้รูปแล้ว');
         capShowImg_(blob,'warmup-party-'+new Date().toISOString().slice(0,10)+'.png');
         set('กดค้างที่รูป แล้วเลือก บันทึกไปยังรูปภาพ (ภาพจากข้อมูลที่บันทึกแล้วในระบบ)');
         return;
-      }catch(e){ set('เซิร์ฟเวอร์ถ่ายรูปไม่สำเร็จ ('+((e&&e.message)||e)+') · ลองวาดบนมือถือแทน...'); }
+      }catch(e){ if(!current())return; set('เซิร์ฟเวอร์ถ่ายรูปไม่สำเร็จ ('+((e&&e.message)||e)+') · ลองวาดบนมือถือแทน...'); }
     }
     set('ขั้น 1/3 · กำลังโหลดตัวสร้างภาพ...');
     const h2c=await capLib_();
+    if(!current())return;
     set('ขั้น 2/3 · กำลังวาดภาพ (รอได้ถึง 40 วินาที)...');
     const node=document.getElementById('cap-sheet');
     const bg=getComputedStyle(document.body).backgroundColor;
@@ -3873,25 +3884,26 @@ async function capPng(how){
     const bw=Math.max(1,node.scrollWidth||node.offsetWidth), bh=Math.max(1,node.scrollHeight||node.offsetHeight);
     let sc=2;
     if(capIsTouch_()){ sc=Math.min(2,4000/bw,4000/bh,Math.sqrt(10000000/(bw*bh))); sc=Math.max(0.5,Math.floor(sc*100)/100); }
-    const cv=await Promise.race([h2c(node,{backgroundColor:bg,scale:sc,useCORS:true,logging:false,imageTimeout:8000}),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error('วาดภาพนานเกิน 40 วินาที (สเกล '+sc+' · '+bw+'x'+bh+') · ลองกดอีกครั้งหรือเปิดใน Safari/Chrome')),40000))]);
+    const cv=await capDeadline_(h2c(node,{backgroundColor:bg,scale:sc,useCORS:true,logging:false,imageTimeout:8000}),40000,'วาดภาพนานเกิน 40 วินาที · ลองกดอีกครั้งหรือเปิดใน Safari/Chrome');
+    if(!current())return;
     set('ขั้น 3/3 · กำลังแปลงเป็นไฟล์...');
     if(!cv||!cv.width||!cv.height)throw new Error('ภาพว่าง ('+bw+'x'+bh+')');
     /* คลิปบอร์ดรับแต่ png · ปุ่มอื่นใช้ตามที่เลือกไว้ */
     const jpg=_capFmt==='jpeg'&&how!=='copy';
     const type=jpg?'image/jpeg':'image/png';
-    const blob=await new Promise(r=>jpg?cv.toBlob(r,'image/jpeg',0.92):cv.toBlob(r,'image/png'));
+    const blob=await capDeadline_(new Promise(r=>jpg?cv.toBlob(r,'image/jpeg',0.92):cv.toBlob(r,'image/png')),10000,'แปลงภาพนานเกิน 10 วินาที · ลองกดอีกครั้ง');
+    if(!current())return;
     if(!blob)throw new Error('แปลงภาพไม่สำเร็จ');
     const name='warmup-'+_capKind+'-'+new Date().toISOString().slice(0,10)+(jpg?'.jpg':'.png');
     if(how==='copy'){
       try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); set('ก๊อปภาพแล้ว วางในดิสคอร์ดได้เลย'); }
-      catch(e){ capShowImg_(blob,name); set('ก๊อปอัตโนมัติไม่ได้ · กดค้างที่รูปแล้วเลือก Copy'); }
+      catch(e){ if(!current())return; capShowImg_(blob,name); set('ก๊อปอัตโนมัติไม่ได้ · กดค้างที่รูปแล้วเลือก Copy'); }
     }else if(how==='share'){
       const file=new File([blob],name,{type:type});
       if(!(navigator.canShare&&navigator.canShare({files:[file]}))){ capShowImg_(blob,name); set('แชร์ไฟล์ไม่ได้ในเบราว์เซอร์นี้ · กดค้างที่รูปเพื่อบันทึก'); }
       else{
         try{ await navigator.share({files:[file]}); set('ส่งไปแผงแชร์แล้ว เลือกบันทึกรูปภาพเพื่อลงอัลบั้ม'); }
-        catch(e){ if(e&&e.name==='AbortError')set('ยกเลิกแล้ว'); else { capShowImg_(blob,name); set('แผงแชร์เปิดไม่ได้ · กดค้างที่รูปเพื่อบันทึก'); } }
+        catch(e){ if(!current())return; if(e&&e.name==='AbortError')set('ยกเลิกแล้ว'); else { capShowImg_(blob,name); set('แผงแชร์เปิดไม่ได้ · กดค้างที่รูปเพื่อบันทึก'); } }
       }
     }else if(capIsTouch_()){
       capShowImg_(blob,name); set('กดค้างที่รูป แล้วเลือก บันทึกไปยังรูปภาพ');
@@ -3902,7 +3914,7 @@ async function capPng(how){
       set('บันทึกแล้ว · '+name);
     }
   }catch(e){ set('ไม่สำเร็จ · '+((e&&e.message)||e)); }
-  finally{ _capBusy=false; }
+  finally{ if(current())_capBusy=false; }
 }
 
 /* ── ประวัติวอรายคน — ทุกคนดูได้ ──
