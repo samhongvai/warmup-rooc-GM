@@ -2051,17 +2051,17 @@ body.pe2-dragging #pe2-bar{display:none!important}
     <div class="au-sec" id="au-s3">
       <div class="au-sec-h ct" onclick="augTog('au-s3')">
         <svg class="au-cv"><use href="#i-caret2"/></svg>
-        <b>Leftover</b><div class="sp"></div><span id="lo-allbtn"></span>
+        <b>Leftover</b>
       </div>
       <div class="au-sec-b">
         <div class="au-g3">
-          <label class="au-mini"><span class="k">White</span><input id="lo-w" type="number" min="0" value="0" oninput="renderLeftover()"></label>
-          <label class="au-mini"><span class="k">Red / Black</span><input id="lo-r" type="number" min="0" value="0" oninput="renderLeftover()"></label>
-          <label class="au-mini"><span class="k">หารให้ (คน)</span><input id="lo-n" type="number" min="0" placeholder="auto" oninput="renderLeftover()"></label>
+          <div class="au-mini"><span class="k">White</span><output id="lo-w">—</output></div>
+          <div class="au-mini"><span class="k">Red / Black</span><output id="lo-r">—</output></div>
+          <div class="au-mini"><span class="k">Slots</span><output id="lo-n">—</output></div>
         </div>
         <div class="au-tblx" style="margin-top:14px"><table class="au-tbl">
-          <thead><tr><th style="width:190px">Name</th><th>White</th><th>Red / Black</th><th class="lo-stth">Status</th></tr></thead>
-          <tbody id="lo-body"><tr><td colspan="4" class="empty">ไม่มีของเหลือ</td></tr></tbody>
+          <thead><tr><th style="width:190px">Slot</th><th>White</th><th>Red / Black</th></tr></thead>
+          <tbody id="lo-body"><tr><td colspan="3" class="empty">ไม่มีของเหลือ</td></tr></tbody>
         </table></div>
       </div>
     </div>
@@ -4769,57 +4769,9 @@ function renderDistribution(){
         <button class="adm-btn" onclick="_distSkipIdx=-1;renderDistribution()">ยกเลิก</button>
       </div></td></tr>`:'');
   }).join('');
-  const w=document.getElementById('lo-w'), rr=document.getElementById('lo-r');
-  if(w)w.value=Math.max(0,dist.wRem);
-  if(rr)rr.value=Math.max(0,dist.rRem);
-  renderLeftover();
+  renderLeftover(dist);
 }
 
-function spreadN_(total,count,cap){
-  const per=new Array(count).fill(0);
-  let left=total,guard=0;
-  while(left>0&&guard++<99999){
-    let moved=false;
-    for(let k=0;k<count&&left>0;k++){if(per[k]<cap){per[k]++;left--;moved=true}}
-    if(!moved)break;
-  }
-  return per;
-}
-
-/* แบ่งของแบบวนรอบ โดยแต่ละคนมีเพดานของตัวเอง — ใครเต็มก็ข้ามไปคนถัดไป
-   คืน left ด้วย เพื่อให้รู้ว่ายังเหลือของที่ไม่มีคนรับหรือไม่ */
-function spreadCaps_(total,caps){
-  var per=caps.map(function(){return 0}), left=total, guard=0;
-  while(left>0&&guard++<99999){
-    var moved=false;
-    for(var k=0;k<caps.length&&left>0;k++){if(per[k]<caps[k]){per[k]++;left--;moved=true}}
-    if(!moved)break;
-  }
-  return {per:per,left:left};
-}
-
-/* เศษขนนก — ไม่เก็บลงชีท เป็นของแถมท้ายรอบ เลือกคนกับกด Done ได้ในหน้าเว็บ รีเฟรชแล้วเริ่มใหม่ */
-/* สามอันดับแรกล็อกตามตำแหน่งในกิลด์ ไม่สุ่ม — ลดความวุ่นวาย ให้คนที่ช่วยงานกิลด์บริหารต่อได้ง่าย
-   #1 Ficelle = Guild Master · #2 ไข่เน่า = Commander (Elite) · #3 JOKER888 = Commander Subbattle
-   ผูกด้วยรหัสตัวละคร เพราะในทะเบียนมี JOKER888 กับ J0KER888 (เลขศูนย์) ที่หน้าตาเกือบเหมือนกัน */
-var LO_DEFAULT_ID=['277423','535453','290526'];
-var LO_DEFAULT=['','ไข่เน่า','']; /* 29 พ.ย.: ช่อง 0 = Auction Admin คงที่ · ตัด Ficelle/JOKER888 (ออกกิลด์) ออกจากชื่อตั้งต้น */
-function loDefault_(k){
-  var id=LO_DEFAULT_ID[k]; if(!id)return LO_DEFAULT[k]||'';
-  var m=mIdx_().byId[id];
-  /* 29 พ.ย.: ชื่อตั้งต้นใช้เฉพาะคนที่ยัง ACTIVE · ไม่เจอ/ออกกิลด์ = ว่าง ให้เลือกเอง */
-  if(m){var st=String(m.status||'').toUpperCase(); return (st==='ACTIVE'||st==='ABSENT')?(m.ign||''):'';}
-  return '';
-}
-var _loPick={}, _loDone={}, _loSkip={}, _loSlots=[], _loKey='';
-/* จำสถานะ Done / Skip / ชื่อที่เลือกของ Leftover ต่อวันวอ ในเบราว์เซอร์ (ไม่หายตอนรีเฟรช) */
-function loSync_(){
-  var d=(_aucAutoWar&&_aucAutoWar.date)||''; if(!d)return;
-  if(d!==_loKey){
-    _loKey=d;
-    try{var v=JSON.parse(localStorage.getItem('lo:'+d)||'{}'); _loPick=v.p||{}; _loDone=v.d||{}; _loSkip=v.s||{};}catch(e){_loPick={};_loDone={};_loSkip={};}
-  }
-}
 /* ── สถานะกลาง Auction_State (R-095) ── */
 function asCur_(d){
   var o={d:{},s:{},closed:false};
@@ -4854,144 +4806,43 @@ function asWrite_(kind,keys,action,okMsg,notes){
     if(kind==='close'){ applyAutoWar(); renderRewardInputs(); renderDistribution(); renderQueueManager(); renderAdmAucBar_(); }
   });
 }
-function loSave_(){ try{ if(_loKey)localStorage.setItem('lo:'+_loKey,JSON.stringify({p:_loPick,d:_loDone,s:_loSkip})); }catch(e){} }
-function loPick(k,v){ _loPick[k]=v||''; loSave_(); renderLeftover(); }
-/* สถานะกลางผูกกับ "ตัวบุคคล" (mKey_ ของชื่อ) ไม่ผูกเลขช่อง — ลำดับช่องเปลี่ยนตามคิวสุ่ม/คนที่ถูกคืนคิวได้ ไม่ให้ Done ไปตกที่คนผิด */
-var _loNames=[];
-function loKey_(k){ var nm=_loNames[k]; return nm?mKey_(nm,''):''; }
-function loTap(k){ if(_aucStateOk){ var kk=loKey_(k); if(!kk){toast('เลือกชื่อก่อน');return} asWrite_('lo',[kk],_loDone[k]?'undo':'done',null,[_loNames[k]]); return } _loDone[k]=!_loDone[k]; loSave_(); renderLeftover(); }
-function loDoneAll(){ if(_aucStateOk){ var ks=_loSlots.filter(function(k){return !_loDone[k]&&loKey_(k)}); asWrite_('lo',ks.map(loKey_),'done','Leftover · Done ทั้งหมด '+ks.length+' คน',ks.map(function(k){return _loNames[k]})); return } _loSlots.forEach(function(k){_loDone[k]=1}); loSave_(); renderLeftover(); toast('Leftover · Done ทั้งหมด '+_loSlots.length+' คน'); }
-/* Skip = คนนั้นออก คนถัดไปรับแทน จำนวนคนที่หารไม่เปลี่ยน · ไม่บันทึกลงชีท */
-function loSkip(k,on){ if(_aucStateOk){ var kk=loKey_(k); if(!kk){toast('เลือกชื่อก่อน');return} asWrite_('lo',[kk],on?'skip':'unskip',null,[_loNames[k]]); return } if(on)_loSkip[k]=1; else delete _loSkip[k]; loSave_(); renderLeftover(); }
-/* ชื่อที่เลือกได้ = คนที่ยังอยู่ในกิลด์ เรียงแบบเดียวกับหน้า Members */
-/* ชื่อที่อ่านผิดกันได้ (JOKER888 / J0KER888 · l กับ 1) ให้ต่อท้ายด้วยอาชีพ เพื่อเลือกไม่ผิดตัว */
-function loConfuse_(){
-  var c={},out={};
-  (members||[]).forEach(function(m){
-    var k=nmLc_(m.ign).replace(/0/g,'o').replace(/1/g,'l');
-    if(!k)return; c[k]=(c[k]||0)+1;
+function computeLeftoverPlan_(dist, rewards){
+  if(!dist||!rewards||dist.wOverflow||dist.rOverflow) return [];
+  const white=dist.wRem, red=dist.rRem;
+  const count=Math.max(
+    Math.ceil(white/(rewards.limWhite||white||1)),
+    Math.ceil(red/(rewards.limRed||red||1))
+  );
+  if(!count) return [];
+  let whiteStart=dist.n*dist.pW+1, redStart=dist.white+dist.n*dist.pR+1;
+  return Array.from({length:count},(_,slot)=>{
+    const w=Math.floor(white/count)+Number(slot<white%count);
+    const r=Math.floor(red/count)+Number(slot<red%count);
+    const row={slot,w,r,whiteStart,redStart};
+    whiteStart+=w;
+    redStart+=r;
+    return row;
   });
-  (members||[]).forEach(function(m){
-    var k=nmLc_(m.ign).replace(/0/g,'o').replace(/1/g,'l');
-    if(c[k]>1)out[String(m.ign||'').trim()]=String(m.class_gl||m.class||'').trim();
-  });
-  return out;
 }
-function loNameOpts_(cur,k){
-  var names=(members||[]).map(function(m){return String(m.ign||'').trim()}).filter(Boolean);
-  if(cur&&names.indexOf(cur)<0)names.push(cur);
-  names.sort(nameCmp_);
-  var cf=loConfuse_();
-  return '<option value="">#'+k+'</option>'+names.map(function(n){
-    var lb=(n===cur?'#'+k+' · ':'')+(cf[n]?(n+' · '+cf[n]):n);
-    return '<option value="'+esA_(n)+'"'+(n===cur?' selected':'')+'>'+esc_(lb)+'</option>';}).join('');
-}
-/* คนนี้ได้ขนนกจากคิวประมูลรอบนี้ไปแล้วเท่าไหร่ — ใช้กันไม่ให้รวมกับเศษแล้วเกินเพดานเกม */
-function loGot_(dist,name){
-  if(!dist||!name)return null;
-  var k=mKey_(name,'');
-  var hit=(dist.rows||[]).some(function(r){return mKey_(r.name,'')===k});
-  return hit?{w:dist.pW||0,r:dist.pR||0}:null;
-}
-function renderLeftover(){
-  var body=document.getElementById('lo-body');
+
+function renderLeftover(dist){
+  const body=document.getElementById('lo-body');
   if(!body)return;
-  var COLS=4;
-  loSync_();
-  if(_aucMode==='wait'){body.innerHTML='<tr><td colspan="'+COLS+'" class="au-empty2">รอกรอกผลวอก่อน</td></tr>';_loSlots=[];loBtn_();return}
-  var dist=computeDistribution();
-  var wN=Math.max(0,+(document.getElementById('lo-w')||{}).value||0);
-  var rN=Math.max(0,+(document.getElementById('lo-r')||{}).value||0);
-  var nIn=Math.max(0,Math.floor(+(document.getElementById('lo-n')||{}).value||0));
-  if(!wN&&!rN){body.innerHTML='<tr><td colspan="'+COLS+'" class="empty">ไม่มีของเหลือ</td></tr>';return}
-  var rw=getRewardValues();
-  var capW=Math.max(1,(rw&&rw.limWhite)||1), capR=Math.max(1,(rw&&rw.limRed)||1);
-  function loNameAt_(i){ return i===0 ? GH_FIXED : (_loPick[i]||''); }
-  /* รายชื่อผู้รับ = ไล่ตามลำดับ ข้ามคนที่กด Skip จนครบจำนวนที่ต้องหาร (คนที่ Skip ยังแสดงให้เห็นเพื่อคืนได้)
-     ไม่ใส่จำนวนคน = ระบบหาให้พอรับเศษหมดเหมือนเดิม · ต้องรู้ชื่อก่อน ถึงรู้ว่าคนนั้นรับเศษได้อีกเท่าไหร่
-     (คนที่อยู่ในคิวรอบนี้แล้วเพดานเหลือน้อยกว่าคนอื่น) */
-  var LO_MAX=20;
-  /* สถานะกลาง → แปลงเป็นเลขช่องของตารางนี้ตามชื่อคนที่อยู่ในช่องตอนนี้ */
-  _loNames=[];
-  for(var _i=0;_i<LO_MAX+30;_i++)_loNames[_i]=loNameAt_(_i)||'';
-  if(_aucStateOk){
-    var _c=asCur_((_aucAutoWar&&_aucAutoWar.date)||''); _loDone={}; _loSkip={};
-    for(var _j=0;_j<_loNames.length;_j++){ if(!_loNames[_j])continue; var _kk=mKey_(_loNames[_j],''); if(_c.d[_kk])_loDone[_j]=1; if(_c.s[_kk])_loSkip[_j]=1; }
+  if(dist===undefined)dist=_aucMode==='wait'?null:computeDistribution();
+  const overflow=!!(dist&&(dist.wOverflow||dist.rOverflow));
+  const rows=computeLeftoverPlan_(dist,getRewardValues());
+  document.getElementById('lo-w').textContent=dist&&!overflow?dist.wRem:'—';
+  document.getElementById('lo-r').textContent=dist&&!overflow?dist.rRem:'—';
+  document.getElementById('lo-n').textContent=dist&&!overflow?rows.length:'—';
+  if(!dist||overflow){
+    const notice=overflow?'ยอดแจกหลักมากกว่ารางวัล กรุณาตรวจยอดแจกก่อน':_aucMode==='wait'?'รอกรอกผลวอก่อน':'ยังไม่มีตารางแจกหลัก';
+    body.innerHTML='<tr><td colspan="3" class="au-empty2">'+notice+'</td></tr>';
+    return;
   }
-  function slotsFor_(T){
-    var s=[],act=0;
-    for(var i=0;i<LO_MAX+30&&act<T;i++){
-      var sk=!!_loSkip[i]; s.push({i:i,name:loNameAt_(i),skip:sk}); if(!sk)act++;
-    }
-    return s;
-  }
-  var T=nIn>0?nIn:Math.max(1,Math.ceil(wN/capW),Math.ceil(rN/capR));
-  var slots,act,cw,cr;
-  for(;;){
-    slots=slotsFor_(T); act=slots.filter(function(x){return !x.skip});
-    cw=[];cr=[];var sw=0,sr=0;
-    act.forEach(function(x){
-      var g=loGot_(dist,x.name);
-      var aw=g?Math.max(0,capW-g.w):capW, ar=g?Math.max(0,capR-g.r):capR;
-      cw.push(aw);cr.push(ar);sw+=aw;sr+=ar;
-    });
-    if(nIn>0||(sw>=wN&&sr>=rN)||T>=LO_MAX)break;
-    T++;
-  }
-  var AW=spreadCaps_(wN,cw), AR=spreadCaps_(rN,cr);
-  var W=AW.per, R=AR.per;
-  var wp=(dist?dist.n*dist.pW:0)+1;
-  var rp=(dist?dist.white+dist.n*dist.pR:0)+1;
-  var out=[], ai=0; _loSlots=act.map(function(x){return x.i});
-  slots.forEach(function(x){
-    var k=x.i, name=x.name;
-    if(x.skip){
-      out.push('<tr class="lo-gone"><td><b>'+(k===0?esc_(GH_FIXED):'#'+k+(name?' · '+esc_(name):''))+'</b></td><td colspan="2">'+sb_('skipped','Skipped')+'</td>'
-        +'<td class="lo-st">'+(ADMIN?'<button class="u" onclick="loSkip('+k+',0)">↺ คืน</button>':'')+'</td></tr>');
-      return;
-    }
-    var m=ai++;
-    var wq=W[m],rq=R[m];
-    if(!wq&&!rq)return;
-    /* บอกเหตุผลที่คนนี้ได้น้อยกว่าคนอื่น ไม่ใช่ตัดทิ้งเงียบ ๆ */
-    var got=loGot_(dist,name), warn='';
-    if(got&&(cw[m]<capW||cr[m]<capR)){
-      var msg=[];
-      if(cw[m]<capW)msg.push('White ได้จากคิวแล้ว '+got.w+' เพดาน '+capW+' รับเศษได้อีก '+cw[m]);
-      if(cr[m]<capR)msg.push('Red / Black ได้จากคิวแล้ว '+got.r+' เพดาน '+capR+' รับเศษได้อีก '+cr[m]);
-      warn='<tr class="lo-warn"><td colspan="'+COLS+'"><span class="wh-miss">'+esc_(name)+' อยู่ในคิวรอบนี้ · '+msg.join(' · ')+' · ส่วนที่เกินแจกให้คนถัดไป</span></td></tr>';
-    }
-    var ws=wp,rs=rp; wp+=wq; rp+=rq;
-    var done=!!_loDone[k];
-    var sel=(k===0)
-      ? '<b>'+esc_(GH_FIXED)+'</b>'
-      : ADMIN
-      ? '<select class="lo-sel'+(name?'':' empty')+'" onchange="loPick('+k+',this.value)">'+loNameOpts_(name,k)+'</select>'
-      : '<b>#'+k+(name?' · '+esc_(name):'')+'</b>';
-    var st=ADMIN
-      ? '<span class="dd-act">'+(done?'<button class="u" title="ย้อนเป็นรอ" onclick="loTap('+k+')">↺</button>':'<button onclick="loTap('+k+')">'+sb_('done','Done')+'</button><button class="sk" onclick="loSkip('+k+',1)">'+sb_('skipped','Skip')+'</button>')+'</span>'
-      : (done?'<span class="dd-st y">'+sb_('done','ดึงแล้ว')+'</span>':'<span class="dd-st">'+sb_('pending','รอ')+'</span>');
-    out.push('<tr data-leftover-slot="'+k+'"'+(warn?' class="lo-row"':'')+'><td>'+sel+'</td>'
-      +'<td>'+(wq?fmtSlots(ws,wq):'—')+'</td><td>'+(rq?fmtSlots(rs,rq):'—')+'</td>'
-      +'<td class="lo-st">'+st+'</td></tr>'+warn);
-  });
-  /* ทุกคนในตารางชนเพดานแล้วยังรับไม่หมด ต้องบอกให้เห็น ไม่ใช่เงียบ */
-  if(AW.left>0||AR.left>0){
-    var rest=[];
-    if(AW.left>0)rest.push('White '+AW.left);
-    if(AR.left>0)rest.push('Red / Black '+AR.left);
-    out.push('<tr class="lo-warn lo-unallocated"><td colspan="'+COLS+'"><span class="wh-miss">ยังไม่มีคนรับ '+rest.join(' · ')+' — ทุกคนในตารางชนเพดานแล้ว '+(nIn>0?'เพิ่มจำนวนคนหรือแจกเอง':'เพิ่มคนหรือแจกเอง')+'</span></td></tr>');
-  }
-  body.innerHTML=out.join('')||'<tr><td colspan="'+COLS+'" class="empty">—</td></tr>';
-  loBtn_();
+  body.innerHTML=rows.map(({slot,w,r,whiteStart,redStart})=>
+    `<tr data-leftover-slot="${slot}"><td><b>${slot===0?GH_FIXED:'#'+slot}</b></td><td>${w?fmtSlots(whiteStart,w):'—'}</td><td>${r?fmtSlots(redStart,r):'—'}</td></tr>`
+  ).join('')||'<tr><td colspan="3" class="empty">ไม่มีของเหลือ</td></tr>';
 }
-function loBtn_(){
-  var e=document.getElementById('lo-allbtn'); if(!e)return;
-  var pend=_loSlots.filter(function(k){return !_loDone[k]}).length;
-  e.innerHTML=(ADMIN&&pend)?'<button class="adm-btn" onclick="event.stopPropagation();loDoneAll()">✓ Done ทั้งหมด ('+pend+')</button>':'';
-}
-
-
 
 /* ══ GUILD HELPER (เดิมชื่อ Designated) ══ อ่านจาก Helper_Log
    สัปดาห์ละ 8 คน · ลำดับ 1–5 = อังคาร · 6–10 = พฤหัส (ตามที่ชีทใช้อยู่)
