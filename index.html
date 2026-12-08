@@ -197,7 +197,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   function ok(d){
     release();
     chip=el('div');chip.id='wgc';
-    if(d.admin){var ab=el('span',0,'🟢 แอดมิน');ab.id='wgc-admin';ab.style.cssText='font-weight:800;color:#4ade80;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.12);border-radius:999px;padding:2px 9px;margin-right:8px;white-space:nowrap';chip.appendChild(ab)}   /* ป้ายแอดมินเห็นทุกหน้า (3 ธ.ค.) */
+    if(d.admin){var ab=el('span',0,d.owner===false?'🟢 Co-admin':'🟢 แอดมิน');ab.id='wgc-admin';ab.style.cssText='font-weight:800;color:#4ade80;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.12);border-radius:999px;padding:2px 9px;margin-right:8px;white-space:nowrap';chip.appendChild(ab)}   /* ป้ายแอดมินเห็นทุกหน้า (3 ธ.ค.) */
     chip.appendChild(el('span',0,'Discord: '+(d.discord||'—')+(d.name?' · '+d.name:'')));
     var b=el('button',0,'ออกจากระบบ');b.type='button';b.onclick=logout;chip.appendChild(b);
     root.appendChild(chip);
@@ -5774,7 +5774,7 @@ function admInit_(){
     setTimeout(admPrevWarn_,2500);
     if(link)link.style.display='none';   /* ทางเดียว: เว็บ → Worker /admin/call → Members · ไม่พาไปหน้า Apps Script */
     if(rb){const full=window.__WARMUP_ADMIN_FULL__!==false;const SCN={party:'ผังตี้/ผลวอ',members:'สมาชิก',penalty:'โทษ',auction:'ประมูล',stats:'สถิติ/โควตา'};const sc=(window.__WARMUP_ADMIN_SCOPES__||[]).map(x=>SCN[x]||x).join(' · ')||'อ่านอย่างเดียว';
-      rb.innerHTML='<div class="adm-rib"><span>🟢 <b>'+(full?'โหมดแอดมิน':'แอดมินรายหน้า')+'</b></span>'+(full?'':'<span style="font-size:12px">สิทธิ์แก้ไข: <b>'+sc+'</b></span>')+'<span style="color:var(--faint);font-size:12px">ทุกการแก้บันทึกลงชีท + เก็บประวัติใน _Admin_Log</span></div>';}
+      rb.innerHTML='<div class="adm-rib"><span>🟢 <b>'+(full?'โหมดแอดมิน':'Co-admin')+'</b></span>'+(full?'':'<span style="font-size:12px">สิทธิ์แก้ไข: <b>'+sc+'</b></span>')+'<span style="color:var(--faint);font-size:12px">ทุกการแก้บันทึกลงชีท + เก็บประวัติใน _Admin_Log</span></div>';}
     return;
   }
   if(ADMIN){
