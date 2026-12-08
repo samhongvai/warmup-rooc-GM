@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208i';
+  var WM_BUILD='20261208j';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -6494,6 +6494,8 @@ function renderRules(){
 /* ══ WAR · Stats ══ %ชนะแยกสนาม + สถิติเจอกับแต่ละกิลด์ (นับเฉพาะนัดที่มีผล Win/Lose) */
 const GL_LEAGUES_FB=['Stellar Clash','Vale of Clash','Vigrid Avenge','AFV Riot'];  /* ค่าสำรองเท่านั้น · ต้นทางจริง = Rules config gl_leagues (คั่น |) */
 function glLeagues(){
+  /* หน้าที่ใช้ลิสต์นี้ไม่ได้โหลด Rules เอง → ถ้ายังไม่เคยโหลด เริ่มโหลดเบื้องหลังครั้งเดียว แล้วเรนเดอร์หน้าที่ใช้ลิสต์ใหม่ (ระหว่างรอใช้ค่าสำรอง) */
+  if(_ruRows===null&&!_ruLoading){ ruLoad_(false).then(()=>{ try{renderWarStats()}catch(e){} try{renderGlInput()}catch(e){} try{renderMatchResult()}catch(e){} }); }
   const r=(_ruRows||[]).find(x=>x.category==='config'&&x.group==='gl_leagues');
   const a=r?String(r.text||'').split('|').map(x=>x.trim()).filter(Boolean):[];
   return a.length?a:GL_LEAGUES_FB;
