@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208a';
+  var WM_BUILD='20261208b';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -208,7 +208,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
     show(function(c){c.appendChild(el('p',0,'กำลังตรวจสิทธิ์…'))});
     fetch(W+'/auth/me',{headers:{authorization:'Bearer '+t}}).then(function(r){
       if(r.status===401){setTok(null);gate();return}
-      return r.json().then(function(d){if(d&&d.ok&&d.allowed){if(d.admin){window.__WARMUP_ADMIN_W__=1;try{window.dispatchEvent(new Event('warmup-admin-w'))}catch(e){}}ok(d)}else if(d&&d.ok)status(d);else{gate()}});
+      return r.json().then(function(d){if(d&&d.ok&&d.allowed){if(d.admin){window.__WARMUP_ADMIN_W__=1;window.__WARMUP_ADMIN_FULL__=(d.owner!==false);window.__WARMUP_ADMIN_SCOPES__=Array.isArray(d.scopes)?d.scopes:[];try{window.dispatchEvent(new Event('warmup-admin-w'))}catch(e){}}ok(d)}else if(d&&d.ok)status(d);else{gate()}});
     }).catch(function(){
       show(function(c){c.appendChild(el('h1',0,'ต่อระบบไม่ติด'));c.appendChild(el('p',0,'ตรวจสิทธิ์ไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง'));btn(c,'ลองใหม่',check)});
     });
@@ -2231,9 +2231,35 @@ function adminViewSettings_(){
   box.hidden=!_verifiedAdmin;
   box.querySelectorAll('button').forEach(b=>{const active=(b.dataset.view==='admin')===!!ADMIN;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
 }
+
+/* ===== admin_scopes · แอดมินแต่ละคนได้สิทธิ์ต่างกัน (Worker บังคับจริง · ฝั่งเว็บแค่ซ่อน/กันกดพลาด) ===== */
+const ADM_FN_SCOPE_={admPartySave:'party',admGlSave:'party',admOrSave:'party',admOrQuick:'party',admShuffle:'party',
+ admMemberAdd:'members',admStatusSave:'members',admClassSave:'members',admRenameSave:'members',admRegApprove:'members',admRegDeny:'members',admSwitchApprove:'members',admSwitchDeny:'members',
+ admPenSave:'penalty',
+ admAucState:'auction',admSaveAdjust:'auction',admClearAdjust:'auction',admHelperStatus:'auction',admSetQueueStatus:'auction',admBulkDone:'auction',
+ admQuotaSave:'stats',admStatTargetSave:'stats',admBuildSave:'stats',
+ admRulesSave:'owner',admCfgSet:'owner',admFnSet:'owner',admAutoArchive:'owner',admSkipLeavers:'owner'};
+const ADM_READ_FN_={admRegPending:1,admAllMembers:1,admStatList:1,admShufflePreview:1,admPrevCheck:1,admFnList:1};
+const ADM_PAGE_SCOPE_={config:'owner',fnsw:'owner',quota:'stats',stats:'stats'};  /* หน้าเฉพาะแอดมิน · หน้าอื่น (party/members/war/auction) ทุกคนเห็น แต่ปุ่มแก้ขึ้นกับ scope ของฟังก์ชัน */
+function admScopeAllows_(g){
+  if(!g)return true;
+  if(window.__WARMUP_ADMIN_FULL__!==false)return true;           /* ไม่มีข้อมูล scope = แอดมินเต็ม (เข้ากับ Worker รุ่นเก่า) */
+  const a=window.__WARMUP_ADMIN_SCOPES__||[];
+  return g!=='owner'&&a.indexOf(g)>=0;
+}
+function admFnAllowed_(fn){ if(ADM_READ_FN_[fn])return true; return admScopeAllows_(ADM_FN_SCOPE_[fn]||'owner'); }
+function admPageAllowed_(p){ return admScopeAllows_(ADM_PAGE_SCOPE_[p]); }
+function admNavFilter_(){
+  [['nav-config','owner'],['nav-quota','stats'],['nav-stats','stats']].forEach(x=>{
+    const el=document.getElementById(x[0]); if(!el)return;
+    if(!ADMIN){ if(x[0]!=='nav-stats')el.style.display='none'; return; }
+    el.style.display=admScopeAllows_(x[1])?'':'none';
+  });
+}
 function adminViewChrome_(){
   document.body.classList.toggle('is-admin',!!ADMIN);
   ['nav-config','nav-quota'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=ADMIN?'':'none';});
+  admNavFilter_();
   if(!ADMIN){
     ['adm-ribbon','adm-prevwarn','config-root','fn-root'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='';});
     const link=document.getElementById('adm-link');if(link)link.style.display='none';
@@ -2266,6 +2292,7 @@ if(window.__WARMUP_ADMIN_W__)queueMicrotask(receiveDiscordAdmin_);
 const SITE_URL='https://samhongvai.github.io/warmup-rooc-GM/';
 function admCall(fn){
   if(!ADMIN)return Promise.reject('Admin View required');
+  if(!admFnAllowed_(fn)){toast('ไม่มีสิทธิ์ทำรายการนี้ (scope)',null,true);return Promise.reject('scope denied: '+fn);}
   if(window.__DEMO__)return Promise.resolve(fn==='admRegPending'?{waitlist:[],moves:[],switches:[]}:null);
   const viewRevision=_adminViewRevision;
   const args=Array.prototype.slice.call(arguments,1);
@@ -2438,6 +2465,7 @@ async function winOpen(date,type){
   if(top&&top.scrollIntoView)top.scrollIntoView({block:'start',behavior:'smooth'});
 }
 function sw(t){
+  if(ADMIN&&!admPageAllowed_(t)){toast('แอดมินคนนี้ไม่มีสิทธิ์หน้านี้',null,true);t='party';}
   _currentPage=t;
   document.querySelectorAll('.nav-item').forEach(el=>{
     const fn=el.getAttribute('onclick')||'';
@@ -5741,11 +5769,12 @@ function admInit_(){
   const link=document.getElementById('adm-link'), t=document.getElementById('adm-link-t');
   if(ADMIN&&ADMIN.viaWorker){   /* R-A: แอดมินบน GitHub Pages (อ่านอย่างเดียว) · ไม่รันงานเขียนอัตโนมัติ (archive/ข้ามคนออก) ไม่เปลี่ยนลิงก์ */
     document.body.classList.add('is-admin');
-    const nq=document.getElementById('nav-quota'); if(nq)nq.style.display=''; const ns=document.getElementById('nav-stats'); if(ns)ns.style.display=''; const ncf=document.getElementById('nav-config'); if(ncf)ncf.style.display='';
+    const nq=document.getElementById('nav-quota'); if(nq)nq.style.display=''; const ns=document.getElementById('nav-stats'); if(ns)ns.style.display=''; const ncf=document.getElementById('nav-config'); if(ncf)ncf.style.display=''; admNavFilter_();
     const rb=document.getElementById('adm-ribbon');
     setTimeout(admPrevWarn_,2500);
     if(link)link.style.display='none';   /* ทางเดียว: เว็บ → Worker /admin/call → Members · ไม่พาไปหน้า Apps Script */
-    if(rb)rb.innerHTML='<div class="adm-rib"><span>🟢 <b>โหมดแอดมิน</b></span><span style="color:var(--faint);font-size:12px">ทุกการแก้บันทึกลงชีท + เก็บประวัติใน _Admin_Log</span></div>';
+    if(rb){const full=window.__WARMUP_ADMIN_FULL__!==false;const SCN={party:'ผังตี้/ผลวอ',members:'สมาชิก',penalty:'โทษ',auction:'ประมูล',stats:'สถิติ/โควตา'};const sc=(window.__WARMUP_ADMIN_SCOPES__||[]).map(x=>SCN[x]||x).join(' · ')||'อ่านอย่างเดียว';
+      rb.innerHTML='<div class="adm-rib"><span>🟢 <b>'+(full?'โหมดแอดมิน':'แอดมินรายหน้า')+'</b></span>'+(full?'':'<span style="font-size:12px">สิทธิ์แก้ไข: <b>'+sc+'</b></span>')+'<span style="color:var(--faint);font-size:12px">ทุกการแก้บันทึกลงชีท + เก็บประวัติใน _Admin_Log</span></div>';}
     return;
   }
   if(ADMIN){
