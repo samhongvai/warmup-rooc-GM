@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208f';
+  var WM_BUILD='20261208g';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -2328,8 +2328,11 @@ async function wfetch(u){
   if(u.indexOf(WK_DATA)!==0)return fetch(u);
   const m=/\/api\/data\/([^?]+)\?fmt=(json|csv)/.exec(u); const tab=m?decodeURIComponent(m[1]):'', json=!!m&&m[2]==='json';
   const tk=dataTok_();
+  /* 8 ธ.ค. 69 · แอดมินแก้ผัง: ข้อมูลสมาชิก/ผังต้องสดเสมอ (แคชหลังบ้านเก็บของเก่าได้ถึง 10 นาที ทำให้บันทึกผังซ้ำถูกปฏิเสธว่าผังเปลี่ยนไปแล้ว) */
+  let adm=false; try{ adm=typeof ADMIN!=='undefined'&&!!ADMIN; }catch(e){}
+  const nb=_bust||((adm&&tab==='Web_Members')?String(Date.now()):'');
   try{
-    const r=await fetch(u+(_bust?'&nocache='+_bust:''),{headers:tk?{authorization:'Bearer '+tk}:{}});
+    const r=await fetch(u+(nb?'&nocache='+nb:''),{headers:tk?{authorization:'Bearer '+tk}:{}});
     if(r.status<500)return r;
   }catch(e){}
   return fetch(json?gvizUrl(tab):gvizUrlA(tab));
@@ -5509,6 +5512,12 @@ async function peSave(){
     if(_pe.snap)members=_pe.snap;
     _pe={ops:[],sel:null,snap:null,dirty:new Set(),swp:null};
     applyMode(); renderParty(); try{renderMembers();renderStats();}catch(e2){}
+    /* 8 ธ.ค. 69 · ผังเปลี่ยนไปแล้ว = หน้าจอถือข้อมูลเก่า: ทิ้งสำเนาหลังบันทึก + แคช แล้วโหลดสดทันที (เดิมต้องรอ 5-10 นาทีหรือปิดแท็บ) */
+    if(/ข้อมูลผังเปลี่ยนไปแล้ว/.test(reason)){
+      _peLocal=null; _peHold=0; _bust=String(Date.now());
+      try{ await loadData(); toast('ผังเปลี่ยนไปแล้ว · โหลดข้อมูลล่าสุดให้แล้ว · แก้ใหม่ได้เลย',null,true); }catch(e3){ toast('บันทึกไม่สำเร็จ · '+e+' · โหลดข้อมูลใหม่ไม่ได้ ปิดแล้วเปิดหน้าใหม่',null,true); }
+      return;
+    }
     toast('บันทึกไม่สำเร็จ · ย้อนรายการที่แก้ไว้กลับแล้ว · '+e,null,true);
   }
   finally{ admBusy_(false); }
