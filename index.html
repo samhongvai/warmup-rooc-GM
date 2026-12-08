@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208g';
+  var WM_BUILD='20261208h';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -6492,7 +6492,7 @@ function renderRules(){
 }
 
 /* ══ WAR · Stats ══ %ชนะแยกสนาม + สถิติเจอกับแต่ละกิลด์ (นับเฉพาะนัดที่มีผล Win/Lose) */
-const GL_LEAGUES=['Stellar Clash','Vale of Clash','Vigrid Avenge'];
+const GL_LEAGUES=['Stellar Clash','Vale of Clash','Vigrid Avenge','AFV Riot'];
 let _wsLeague='',_wsPage=0,_wsOpen={};
 const WS_PER=5;
 function wsDecided_(){
@@ -6752,7 +6752,7 @@ function renderGlInput(){
     <div class="wi-row"><div class="wi-f"><span>Field</span>${seg([['Elite',`${FL('Elite')} · ${cnt('Elite')}`],['Sub-battle',`${FL('Sub-battle')} · ${cnt('Sub-battle')}`]],G.field,v=>`giField('${v}')`)}</div>
       <span class="wi-st">${S.had?'● มีสกอร์เดิม':'รายชื่อดึงจากหน้าปาร์ตี้'}${S.touched?' · แก้แล้ว':''}</span></div>
     ${G.league?'':'<div class="wi-warn">เลือกสนามก่อน ช่องกรอกจะเปลี่ยนตามสนาม</div>'}
-    ${G.league==='Vigrid Avenge'?'<div class="wi-warn">Vigrid Avenge ยังไม่รู้หัวคอลัมน์เฉพาะสนาม — กรอกได้แค่ ฆ่า · ช่วย · ตาย · คะแนน</div>':''}
+    ${(G.league==='Vigrid Avenge'||G.league==='AFV Riot')?'<div class="wi-warn">'+G.league+' ยังไม่รู้หัวคอลัมน์เฉพาะสนาม — กรอกได้แค่ ฆ่า · ช่วย · ตาย · คะแนน</div>':''}
     ${G.date<GL_SCORE_FROM?`<div class="wi-warn">วอนัดนี้เก่ากว่า ${GL_SCORE_FROM} — บันทึกเฉพาะสกอร์ ไม่แตะประวัติการมา เพราะผังตี้กับสถานะลาเป็นของวันนี้ ไม่ใช่ของวันนั้น</div>`:''}
     ${vale?'<div class="wi-calc" style="margin:0 0 8px">กรอกเรียงตามอันดับในเกม · Title กดเลือกได้หลายอัน · Stronghold = ฐานที่มั่น S ใหญ่ / A กลาง / B เล็ก (เลข 5/10/1 ในเกม = S 5 · A 10 · B 1)</div>':''}
     <div style="overflow-x:auto"><table class="wi-tbl"><thead>${vale
