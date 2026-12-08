@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208d';
+  var WM_BUILD='20261208e';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -379,10 +379,11 @@ input[type=checkbox]{accent-color:var(--orange)}
 .ft-main{background:var(--orange-dim);color:var(--orange-l);border:1px solid var(--orange-border)}
 .ft-sec{background:var(--soft);color:var(--muted);border:1px solid var(--border2)}
 .party-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
-@media(max-width:2100px){.party-grid{grid-template-columns:repeat(6,1fr)}}
-@media(max-width:1500px){.party-grid{grid-template-columns:repeat(4,1fr)}}
+/* 8 Dec 69 (#ซ้ำ): แสดงเป็นคู่ 2 · 4 · 8 ตี้ต่อแถวเท่านั้น (ไม่มี 6 และ 1) · ตามความกว้างจริงของจอ */
+@media(max-width:2099px){.party-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:999px){.party-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px),(hover:none) and (pointer:coarse){.party-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){.party-grid{grid-template-columns:1fr}.pm-name{font-size:13px}}
+@media(max-width:520px){.pm-name{font-size:13px}}
 .pc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-out-sm)}
 .pc-head{padding:10px 13px;display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-bottom:3px solid}
 .ph-main{border-bottom-color:var(--orange)}
@@ -1718,7 +1719,7 @@ body.is-admin .wr-adm{display:inline-block}
 <style id="pe2-css">
 /* TBC · จัดตี้: แอดมินอยู่โหมดแก้เสมอ · เอาออก · ลาก · ＋ เลือกจากคนที่ยังไม่มีตี้ */
 .pe-legend,.pe-hint{display:none!important}
-.pe-bar{position:sticky;top:0;z-index:30;box-shadow:0 6px 14px -10px rgba(0,0,0,.6)}
+.pe-bar{position:sticky;top:0;z-index:30;box-shadow:0 6px 14px -10px rgba(0,0,0,.6);background:linear-gradient(var(--green-dim),var(--green-dim)),var(--bg)}  /* ทึบ ไม่ให้เนื้อหาทะลุ (8 ธ.ค.) */
 .pe-bar .adm-btn{min-height:40px;padding-left:14px;padding-right:14px}
 .pe2-help{color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px}
 .pe2-help b{color:var(--text)}
