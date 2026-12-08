@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261207b';
+  var WM_BUILD='20261208a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -3305,6 +3305,49 @@ async function cfgSave_(k){
     cfgRender_();
   }catch(e){ toast('บันทึกไม่สำเร็จ: '+e,null,true); }
 }
+
+function cfgPartyMessages_(rows, esc){
+  const sections=[['gl','Guild League'],['or','Overrun']].map(([group,label])=>{
+    const messages=rows.filter(row=>row.category==='party'&&row.group===group);
+    if(!messages.length)return '';
+    return '<fieldset style="min-width:0;border:0;padding:0;margin:12px 0"><legend>'+label+'</legend>'+
+      messages.map(row=>'<label style="display:block;margin-top:8px"><span>'+(row.tag==='title'?'Title':'Line '+row.order)+'</span>'+
+        '<input data-group="'+group+'" data-order="'+row.order+'" value="'+esc(row.text)+'" maxlength="400" required style="display:block;width:100%;box-sizing:border-box"></label>').join('')+'</fieldset>';
+  }).join('');
+  if(!sections)return '';
+  return '<form id="party-messages" class="card" style="padding:14px" onsubmit="cfgPartySave_(event)">'+
+    '<h3 style="margin:0">Party Messages</h3><p>แก้ข้อความประกาศแยกตามสนาม</p>'+
+    sections+'<button type="submit">Save</button> <span role="status"></span></form>';
+}
+async function cfgPartySave_(event){
+  event.preventDefault();
+  if(!ADMIN)return;
+  const form=event.currentTarget, button=form.querySelector('button'), status=form.querySelector('[role="status"]');
+  if(button.disabled)return;
+  const inputs=[...form.querySelectorAll('input[data-group]')];
+  const changes=inputs.map(el=>({group:el.dataset.group,order:Number(el.dataset.order),expected:el.defaultValue,text:el.value.trim()}))
+    .filter(change=>change.expected!==change.text);
+  if(!changes.length){ status.textContent='ข้อความตรงกับที่บันทึกไว้'; return; }
+  button.disabled=true;
+  inputs.forEach(el=>{el.readOnly=true;});
+  status.textContent='กำลังบันทึก…';
+  try{
+    const result=await admCall('admRulesSave','party',changes);
+    if(!result||result.count!==changes.length)throw new Error('กรุณาโหลดใหม่เพื่อตรวจค่าที่บันทึก');
+    changes.forEach(change=>{
+      const row=(_ruRows||[]).find(row=>row.category==='party'&&row.group===change.group&&row.order===change.order);
+      if(row)row.text=change.text;
+      const input=inputs.find(el=>el.dataset.group===change.group&&Number(el.dataset.order)===change.order);
+      input.value=input.defaultValue=change.text;
+    });
+    status.textContent=result.warning||(result.announcement?.messageId?'บันทึกและอัปเดตประกาศแล้ว':'บันทึกแล้ว');
+  }catch(error){
+    status.textContent=String(error.message||error);
+  }finally{
+    button.disabled=false;
+    inputs.forEach(el=>{el.readOnly=false;});
+  }
+}
 function cfgRender_(){
   const root=document.getElementById('config-root'); if(!root||!ADMIN)return;
   const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -3320,7 +3363,8 @@ function cfgRender_(){
        const bd=it[5]?'<span style="font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--green);color:var(--green)">Live</span>':'<span style="font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--orange);color:var(--orange)">Backlog</span>';
        return '<div style="border-top:1px solid var(--border);padding:10px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-family:monospace;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--card2)">'+esc(it[1])+'</span>'+bd+'</div><div style="font-weight:700;margin:4px 0">'+esc(it[2])+'</div><div style="font-size:15px">'+shown+'</div>'+(it[5]?cfgEditor_(it[1],v):'')+'<div style="font-size:11px;opacity:.7;margin-top:2px">'+esc(it[6])+'</div></div>';
      }).join('')+'</div>').join('')+
-   '<div class="card" style="padding:14px;font-size:13px;line-height:1.7"><div style="font-weight:800;margin-bottom:6px">Where each config lives</div>Quota/Wanted Classes: Config › Class Quota · กล่องข้อความตี้: หน้า Party · กฎประมูลและข้อความกล่อง: หน้า Guild Auction · Character Stats: หน้าเดิม</div>'+
+   cfgPartyMessages_(rows,esc)+
+   '<div class="card" style="padding:14px;font-size:13px;line-height:1.7"><div style="font-weight:800;margin-bottom:6px">Where each config lives</div>Quota/Wanted Classes: Config › Class Quota · กฎประมูลและข้อความกล่อง: หน้า Guild Auction · Character Stats: หน้าเดิม</div>'+
    '</div>';
 }
 /* ── Quota Settings (เฉพาะโหมดแอดมิน) ── */
