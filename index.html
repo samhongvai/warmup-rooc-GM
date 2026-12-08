@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208e';
+  var WM_BUILD='20261208f';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1721,6 +1721,7 @@ body.is-admin .wr-adm{display:inline-block}
 .pe-legend,.pe-hint{display:none!important}
 .pe-bar{position:sticky;top:0;z-index:30;box-shadow:0 6px 14px -10px rgba(0,0,0,.6);background:linear-gradient(var(--green-dim),var(--green-dim)),var(--bg)}  /* ทึบ ไม่ให้เนื้อหาทะลุ (8 ธ.ค.) */
 .pe-bar .adm-btn{min-height:40px;padding-left:14px;padding-right:14px}
+.pe2-key{display:none}
 .pe2-help{color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px}
 .pe2-help b{color:var(--text)}
 .pe2-edit .pe-acts{gap:3px;margin-left:4px}
@@ -1739,6 +1740,7 @@ body.is-admin .wr-adm{display:inline-block}
 @media(max-width:700px),(hover:none) and (pointer:coarse){
 .pe2-edit .party-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pe2-help{display:none}
+.pe2-key{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:12px;font-weight:700;margin:0 0 8px}  /* 8 ธ.ค. user friendly: จอสัมผัสต้องเห็นความหมายปุ่มไอคอน */
 .pe2-edit .pc-head{flex-wrap:wrap;gap:4px 6px;padding:8px 9px}
 .pe2-edit .pe-warn{margin-left:0;font-size:9.5px;padding:1px 6px}
 .pe2-edit .pm{flex-wrap:wrap;padding:8px 9px 6px;gap:4px 6px;min-height:0}
@@ -7570,7 +7572,7 @@ function enhance(){
   });
   if(edit){
     var pb=q('.pe-bar',root);
-    if(pb&&!q('.pe2-help',root))pb.insertAdjacentHTML('afterend','<div class="pe2-help"><b>แตะชื่อ</b> เพื่อเลือก (หรือกดปุ่ม ★ หัวตี้ · 🌙 ลา · ⇄ เลือก ข้างชื่อ) แล้วใช้ปุ่มด้านล่าง · <b>ลากชื่อ</b> (มือถือ: กดค้างแล้วลาก) ไปวางบนอีกคนเพื่อสลับ หรือบน ＋ เพื่อย้าย · <b>แตะ ＋</b> เพื่อเลือกจากคนที่ยังไม่มีตี้ · ทุกอย่างอยู่ในเครื่องจนกว่าจะกด Save</div>');
+    if(pb&&!q('.pe2-help',root))pb.insertAdjacentHTML('afterend','<div class="pe2-key"><span>★ หัวตี้</span><span>🌙 ลา</span><span>✕ เอาออก</span><span>⇄ สลับ/ย้าย</span></div><div class="pe2-help"><b>แตะชื่อ</b> เพื่อเลือก (หรือกดปุ่ม ★ หัวตี้ · 🌙 ลา · ⇄ เลือก ข้างชื่อ) แล้วใช้ปุ่มด้านล่าง · <b>ลากชื่อ</b> (มือถือ: กดค้างแล้วลาก) ไปวางบนอีกคนเพื่อสลับ หรือบน ＋ เพื่อย้าย · <b>แตะ ＋</b> เพื่อเลือกจากคนที่ยังไม่มีตี้ · ทุกอย่างอยู่ในเครื่องจนกว่าจะกด Save</div>');
     qa('.pe-pool',root).forEach(function(pl){ var isL=pl.classList.contains('pe-pool-leave'); qa('.chip',pl).forEach(function(c){c.remove()}); var L=pool().filter(function(m){return peClassMatches_(m)&&isLeaveNote(m)===isL}); L.forEach(function(m){ var s=document.createElement('span'); s.className='chip'+(_pe.sel===K(m)?' pe-sel':''); s.setAttribute('data-id',K(m)); s.title=peClassOf_(m); s.innerHTML=jobIcon_(peClassOf_(m),14); s.appendChild(document.createTextNode(m.ign)); s.onclick=function(){ if(Date.now()-lastDrag<350)return; pePool(K(m)); }; pl.appendChild(s); }); var sm=q('small',pl); if(sm)sm.textContent=isL?'แตะเพื่อเลือก หรือลากไปวางที่ ＋ ในตี้ (ดึงเข้าตี้ได้เหมือนปกติ)':'แตะเพื่อเลือก หรือลากไปวางที่ ＋ ในตี้'; });
   }
   drawBar();
