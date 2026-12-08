@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208h';
+  var WM_BUILD='20261208i';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -5292,7 +5292,7 @@ function renderMatchResult(){
     <div class="mr-row">
       <label class="mr-f mr-w1"><span>Date</span><input type="date" value="${esA_(G.date)}" onchange="mrDate(this.value)"></label>
       ${tySeg}
-      <div class="mr-f"><span>League</span>${seg(GL_LEAGUES.map(l=>[l,l]),G.league,v=>`mrPick('league','${v}')`)}</div>
+      <div class="mr-f"><span>League</span>${seg(glLeagues().map(l=>[l,l]),G.league,v=>`mrPick('league','${v}')`)}</div>
       <div class="mr-f"><span>Server Type</span>${seg([['Y','Cross-server'],['N','Intra-server']],G.cross,v=>`mrPick('cross','${v}')`)}</div>
     </div>
     <div class="mr-row">
@@ -6492,7 +6492,12 @@ function renderRules(){
 }
 
 /* ══ WAR · Stats ══ %ชนะแยกสนาม + สถิติเจอกับแต่ละกิลด์ (นับเฉพาะนัดที่มีผล Win/Lose) */
-const GL_LEAGUES=['Stellar Clash','Vale of Clash','Vigrid Avenge','AFV Riot'];
+const GL_LEAGUES_FB=['Stellar Clash','Vale of Clash','Vigrid Avenge','AFV Riot'];  /* ค่าสำรองเท่านั้น · ต้นทางจริง = Rules config gl_leagues (คั่น |) */
+function glLeagues(){
+  const r=(_ruRows||[]).find(x=>x.category==='config'&&x.group==='gl_leagues');
+  const a=r?String(r.text||'').split('|').map(x=>x.trim()).filter(Boolean):[];
+  return a.length?a:GL_LEAGUES_FB;
+}
 let _wsLeague='',_wsPage=0,_wsOpen={};
 const WS_PER=5;
 function wsDecided_(){
@@ -6508,13 +6513,13 @@ function renderWarStats(){
   const today=toDateStr(new Date());
   const all=wsDecided_();
   const bar=(w,l)=>w+l?`<div class="ws-bar">${w?`<i class="W" style="flex:${w}"></i>`:''}${l?`<i class="L" style="flex:${l}"></i>`:''}</div>`:'<div class="ws-bar"><i class="E"></i></div>';
-  const cards=GL_LEAGUES.map(lg=>{
+  const cards=glLeagues().map(lg=>{
     const rs=all.filter(r=>r.league===lg), w=rs.filter(r=>r.st==='win').length, l=rs.length-w;
     const pend=_glLog.filter(r=>naV_(r.league)===lg&&r.date<=today&&!/^(win|lose)$/i.test(naV_(r.status))).length;
     return `<div class="ws-c${rs.length?'':' empty'}"><div class="l">${lg}</div><div class="v">${rs.length?Math.round(w*100/rs.length)+'%':'—'}</div>${bar(w,l)}
       <div class="s">${rs.length?`ชนะ ${w} · แพ้ ${l} · ${rs.length} นัด`:'ยังไม่มีผล'}${pend?` <span class="wr-f">(+${pend} นัดยังไม่มีผล)</span>`:''}</div></div>`;
   }).join('');
-  const nol=all.filter(r=>GL_LEAGUES.indexOf(r.league)<0), nw=nol.filter(r=>r.st==='win').length;
+  const nol=all.filter(r=>glLeagues().indexOf(r.league)<0), nw=nol.filter(r=>r.st==='win').length;
   /* head-to-head */
   const src=all.filter(r=>r.opp&&(!_wsLeague||r.league===_wsLeague));
   const g={};
@@ -6533,7 +6538,7 @@ function renderWarStats(){
     if(!open)return main;
     return main+`<tr class="ws-sub"><td colspan="6"><div class="ws-list">${o.rows.map(r=>`<span>${wDay_(r.date)}${r.league?' · '+esc_(r.league):''} · <b class="${r.st==='win'?'tw':'tl'}">${r.st==='win'?'W':'L'}</b>${dtxt(r)}</span>`).join('')}</div></td></tr>`;
   }).join('');
-  const chips=['',...GL_LEAGUES].map(l=>`<button class="ws-chip${l===_wsLeague?' on':''}" onclick="wsPick('${l}')">${l||'All leagues'}</button>`).join('');
+  const chips=['',...glLeagues()].map(l=>`<button class="ws-chip${l===_wsLeague?' on':''}" onclick="wsPick('${l}')">${l||'All leagues'}</button>`).join('');
   box.innerHTML=`<div class="section-h">Win rate by league</div><div class="ws-cards">${cards}</div>
     <div class="ws-key"><span class="w">Win</span><span class="l">Lose</span>${nol.length?`<span class="sp">นัดเก่าที่ไม่ได้ระบุสนาม: ชนะ ${nw} · แพ้ ${nol.length-nw} (ไม่นับในการ์ด)</span>`:''}</div>
     <div class="section-h">Head-to-head</div>
@@ -6740,7 +6745,7 @@ function renderGlInput(){
   const dl=`<datalist id="gi-names">${[...nm.cur].sort().map(n=>`<option value="${esA_(n)}"></option>`).join('')}${[...nm.past].sort().map(n=>`<option value="${esA_(n)}" label="ออกกิลด์แล้ว"></option>`).join('')}</datalist>`;
   box.innerHTML=`<div class="wi-box"><div class="wi-h"><span class="n">1</span>Match Result <span class="wi-st">${G.exists?'● มีนัดนี้แล้ว — กำลังแก้':'○ นัดใหม่'}</span></div>
     <div class="wi-row"><label class="wi-f"><span>Date</span><input type="date" value="${G.date}" onchange="giDate(this.value)"></label>
-      <div class="wi-f"><span>League</span>${seg(GL_LEAGUES.map(l=>[l,l]),G.league,v=>`giPick_('league','${v}')`)}</div></div>
+      <div class="wi-f"><span>League</span>${seg(glLeagues().map(l=>[l,l]),G.league,v=>`giPick_('league','${v}')`)}</div></div>
     <div class="wi-row"><div class="wi-f"><span>Server Type</span>${seg([['Y','Cross-server'],['N','Intra-server']],G.cross,v=>`giPick_('cross','${v}')`)}</div>
       <label class="wi-f" style="width:200px"><span>Tier</span><select onchange="giSet('rank',this.value)"><option value="">—</option>${tiers.map(t=>`<option${t===G.rank?' selected':''}>${esA_(t)}</option>`).join('')}</select></label>
       <label class="wi-f" style="flex:1;min-width:160px"><span>Opponent</span><input value="${esA_(G.opp)}" oninput="giSet('opp',this.value)"></label></div>
