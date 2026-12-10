@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261208j';
+  var WM_BUILD='20261210a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -2504,6 +2504,9 @@ async function loadData(){
   };
   try{
     const parse=t=>{const s=t.indexOf('{'),e=t.lastIndexOf('}');return JSON.parse(t.slice(s,e+1))};
+    /* 10 ธ.ค. 69 · เว็บเปิดช้าหลังว่าง (วัด ~19 วิ): เดิมอ่าน Web_Members → Alias → Class_Quota ต่อกันทีละแท็บ · ตอนนี้ยิง 3 แท็บพร้อมกัน เวลา = แท็บที่ช้าสุด · ทุกแท็บยังผ่าน Worker + ตรวจสิทธิ์เหมือนเดิม */
+    const aliasP=wfetch(mkUrlA('Alias')).then(r=>r.text()).then(t=>parseGviz(t)).catch(()=>null);
+    const quotaP=loadQuota_();
     const mr=await wfetch(mkUrl('Web_Members')).then(r=>r.text());
     const mj=parse(mr);
     const cols=mj.table.cols.map(c=>(c.label||'').toLowerCase().replace(/\s+/g,'_'));
@@ -2538,19 +2541,30 @@ async function loadData(){
        new_id = รหัสปัจจุบัน เว้นว่างได้ถ้าเปลี่ยนแค่ชื่อรหัสเดิม
        changed_on = วันที่เปลี่ยนตัว (นัดแรกที่มีแต่ตัวใหม่) เว้นว่างได้
        ยังไม่มีแท็บนี้ก็ไม่เป็นไร เว็บทำงานต่อได้ตามปกติ */
-    try{
-      const ar=parseGviz(await wfetch(mkUrlA('Alias')).then(r=>r.text()));
-      const g=(o,k)=>String(o[k]==null?'':o[k]).trim();
-      _alias=ar.map(o=>{const on=g(o,'changed_on').slice(0,10);return {old:g(o,'old_name'),id:g(o,'character_id'),nid:g(o,'new_id'),on:/^\d{4}-\d{2}-\d{2}$/.test(on)?on:''}}).filter(a=>a.old);
-    }catch(e){ _alias=[]; }
+    const g=(o,k)=>String(o[k]==null?'':o[k]).trim();
+    const setAlias=ar=>{ try{
+      _alias=(ar||[]).map(o=>{const on=g(o,'changed_on').slice(0,10);return {old:g(o,'old_name'),id:g(o,'character_id'),nid:g(o,'new_id'),on:/^\d{4}-\d{2}-\d{2}$/.test(on)?on:''}}).filter(a=>a.old);
+    }catch(e){ _alias=[]; } };
+    /* รอ Alias/Quota ต่อได้อีกไม่เกิน 1.5 วิหลังสมาชิกมาถึง (ส่วนใหญ่มาถึงก่อนแล้วเพราะยิงพร้อมกัน) · ช้ากว่านั้นแสดงหน้าก่อน แล้ววาดซ้ำเมื่อมาครบ */
+    const grace=new Promise(res=>setTimeout(()=>res('late'),1500));
+    const aliasR=await Promise.race([aliasP,grace]);
+    const aliasLate=(aliasR==='late');
+    setAlias(aliasLate?[]:aliasR);
     _mIdx=null;
     applyMode();
     document.querySelectorAll('#mode-seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===_mode));
     setS(true,`Loaded · ${members.length} members`);
     stampUpdated();
-    await loadQuota_();
+    const quotaR=await Promise.race([quotaP.then(()=>'ok'),grace]);
     buildFilters();renderStats();renderMembers();
     _searchCacheLoaded=false;
+    if(aliasLate||quotaR==='late'){
+      try{
+        const ar2=await aliasP; if(ar2)setAlias(ar2);
+        await quotaP; _mIdx=null;
+        buildFilters();renderStats();renderMembers();
+      }catch(e){}
+    }
   }catch(e){setS(false,'Load failed','var(--red)');document.getElementById('m-tbody').innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--red);padding:1.5rem">Cannot load data</td></tr>'}
 }
 
