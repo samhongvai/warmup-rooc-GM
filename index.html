@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261210a';
+  var WM_BUILD='20261215a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -4245,7 +4245,7 @@ function normDate(v){
 }
 const fmtShort=ds=>{const p=String(ds||'').split('-');return p.length===3?`${p[2]}/${p[1]}`:(ds||'—')};
 
-let _aucLoaded=false,_aucLoadPromise=null;
+let _aucLoaded=false,_aucLoadPromise=null,_aucFail=false,_warFail=false;
 let _aucState=[],_aucStateOk=false;
 let _aucSpecial=[],_aucQueue=[],_aucHelpers=[],_aucRewardsRef=[],_warLog=[];
 let _aucQueueArchive=[],_aucArchiveLoaded=false,_aucArchiveLoadPromise=null;
@@ -4254,9 +4254,10 @@ async function loadAuctionData(){
   if(_aucLoaded)return;
   if(_aucLoadPromise)return _aucLoadPromise;
   _aucLoadPromise=(async()=>{
+    _aucFail=false;
     const get=async(tab)=>{
       try{return parseGviz(await wfetch(mkUrlA(tab)).then(r=>r.text()))}
-      catch(e){console.warn('โหลด',tab,'ไม่สำเร็จ',e);return []}
+      catch(e){console.warn('โหลด',tab,'ไม่สำเร็จ',e);if(tab==='War_Log'||tab==='Auction_Adjust')_aucFail=true;return []}
     };
     const [q,hl,rw,wl,cf,aj,spd,ast]=await Promise.all([
       get('Auction_Queue'),get('Helper_Log'),get('Rewards_Ref'),get('War_Log'),get('Auction_Config'),get('Auction_Adjust'),get('Special_Draw'),get('Auction_State')
@@ -4284,7 +4285,7 @@ async function loadAuctionData(){
     _aucHelpers=hl.map(r=>({...r,week_start:normDate(r.week_start),auction_status:r.status,auction_done_date:normDate(r.done_date)}));
     _aucRewardsRef=rw;
     _warLog=wl.map(r=>({...r,date:normDate(r.date)})).filter(r=>r.date);
-    _aucLoaded=true;_aucLoadPromise=null;
+    _aucLoaded=!_aucFail;_aucLoadPromise=null;   /* 15 ธ.ค. B5: โหลด War_Log ล้ม = ไม่ถือว่าโหลดแล้ว (เปิดหน้าครั้งหน้าจะลองใหม่) */
   })();
   return _aucLoadPromise;
 }
@@ -5328,6 +5329,7 @@ async function mrSave(){
   const G=_mr; if(!G||G.busy)return;
   if(G.type==='or'&&!G.rank){toast('เลือกอันดับก่อน',null,true);return}
   if(G.type!=='or'&&!G.league){toast('เลือกสนามก่อน',null,true);return}
+  if(_aucFail||_warFail){toast('โหลดข้อมูลวอเดิมไม่ครบ · รีเฟรชหน้าแล้วลองใหม่ (กันบันทึกผิดกลุ่ม/ผิดสนาม)',null,true);return}
   G.busy=true; renderMatchResult(); admBusy_(true);
   try{
     if(G.type==='or'){
@@ -5336,6 +5338,8 @@ async function mrSave(){
     await admCall('admGlSave',{date:G.date,league:G.league,cross:G.cross,rank:G.rank,opp:G.opp,
       our:G.our,their:G.their,status:G.status,note:'',scores:[],attend:[]});
     toast('บันทึกผลวอแล้ว · '+auThai_(G.date));
+    /* 15 ธ.ค. B1: รีเซ็ตแคชให้ครบเหมือน warReload_ (เดิมรีเซ็ตแค่ _warLoaded ทำให้ War_Log/Auction_Adjust ค้างของเก่า รางวัลไม่ครบหลังบันทึก) */
+    _bust=String(Date.now());_aucLoaded=false;_aucLoadPromise=null;
     _warLoaded=false;_warLoadPromise=null;
     try{ await loadWarData(); }catch(e){}
     mrLoad_(G.date);
@@ -5834,9 +5838,10 @@ async function loadWarData(){
   if(_warLoaded)return;
   if(_warLoadPromise)return _warLoadPromise;
   _warLoadPromise=(async()=>{
+    _warFail=false;
     const get=async(tab)=>{
       try{return parseGviz(await wfetch(mkUrlA(tab)).then(r=>r.text()))}
-      catch(e){console.warn('โหลด',tab,'ไม่สำเร็จ',e);return []}
+      catch(e){console.warn('โหลด',tab,'ไม่สำเร็จ',e);if(tab==='GL_Log'||tab==='OR_Rank')_warFail=true;return []}
     };
     const [gl,orr,gs,at,lv]=await Promise.all([get('GL_Log'),get('OR_Rank'),get('GL_Score'),get('Attend_Log'),get('Leave_Log')]);
     _glScore=gs.map(naRow_).map(r=>({...r,date:normDate(r.war_date)})).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date));
@@ -5855,7 +5860,7 @@ async function loadWarData(){
     });
     _glLog=gl.map(naRow_).map(r=>({...r,date:normDate(r.war_date)})).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date));
     _orRank=orr.map(naRow_).map(r=>({...r,date:normDate(r.war_date)})).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date));
-    _warLoaded=true;_warLoadPromise=null;
+    _warLoaded=!_warFail;_warLoadPromise=null;
   })();
   return _warLoadPromise;
 }
