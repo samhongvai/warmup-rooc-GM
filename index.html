@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261215b';
+  var WM_BUILD='20261219a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -3501,13 +3501,14 @@ async function csMemberInit(){
   if(window.__DEMO__){ h.innerHTML='<div class="q-note">โหมดเดโมไม่มีข้อมูลสเตตัส</div>'; return; }
   let tk=null; try{ tk=localStorage.getItem('warmup_auth_v1'); }catch(e){}
   if(!tk){ h.innerHTML='<div class="q-note">ต้องเข้าสู่ระบบด้วย Discord ก่อนจึงจะเห็นสเตตัสของตัวเอง</div>'; return; }
-  _csm.busy=true; _csm.err=''; csMemberRender();
+  _csm.busy=true; _csm.err=''; _csm.off=false; csMemberRender();
   try{
     const r=await fetch('https://warmup-discord.sdmmaruko.workers.dev/auth/mystats',{headers:{authorization:'Bearer '+tk}});
     if(r.status===401){ _csm.err='เซสชันหมดอายุ · รีเฟรชหน้าแล้วเข้าสู่ระบบใหม่'; }
     else{
       const d=await r.json();
       if(d&&d.ok){ _csm.data=d; }
+      else if(d&&d.reason==='disabled'){ _csm.err='ฟังก์ชันสถิติตัวละครปิดชั่วคราว'; _csm.off=true; }
       else if(d&&d.reason==='not_active'){ _csm.err='สเตตัสแสดงเฉพาะสมาชิกที่สถานะ ACTIVE'; }
       else if(d&&d.reason==='denied_unknown'){ _csm.err='ยังไม่พบตัวหลักที่ผูกกับบัญชี Discord นี้'; }
       else{ _csm.err='โหลดไม่สำเร็จ ลองใหม่อีกครั้ง'; }
@@ -3518,10 +3519,10 @@ async function csMemberInit(){
 function csMemberRender(){
   const h=document.getElementById('stats-root'); if(!h)return;
   if(_csm.busy&&!_csm.data){ h.innerHTML='<div class="q-note">กำลังโหลด…</div>'; return; }
-  if(_csm.err){ h.innerHTML='<div class="q-note err">'+esc_(_csm.err)+'</div><button class="q-lnk" onclick="csMemberInit()">ลองใหม่</button>'; return; }
+  if(_csm.err){ h.innerHTML='<div class="q-note'+(_csm.off?'':' err')+'">'+esc_(_csm.err)+'</div>'+(_csm.off?'':'<button class="q-lnk" onclick="csMemberInit()">ลองใหม่</button>'); return; }
   const d=_csm.data; if(!d){ h.innerHTML=''; return; }
   const hero='<div class="csm-hero"><b>'+esc_(d.name||'')+'</b><span>'+esc_(d.cls||'')+'</span></div>';
-  if(d.empty){ h.innerHTML=hero+'<div class="q-note">ยังไม่มีข้อมูลสเตตัสของตัวหลัก · ส่งรูปสเตตัสตามกล่องที่แอดมินโพสต์ใน Discord แล้วค่าจะขึ้นที่นี่</div>'+'<a class="q-lnk" href="https://discord.com/channels/1485287241361129512/1566522538001956974" target="_blank" rel="noopener">ส่งรูปอัปเดตสเตตัส (เปิดห้องใน Discord)</a>'; return; }
+  if(d.empty){ h.innerHTML=hero+'<div class="q-note">ยังไม่มีข้อมูลสเตตัสของตัวหลัก</div>'; return; }
   const items=d.items||[], cap=d.cap||150;
   const avg=d.avg==null?'—':Math.round(d.avg)+'%';
   const noBase=items.filter(x=>x.val!=null&&x.pct==null).length;
@@ -3539,7 +3540,7 @@ function csMemberRender(){
     const src=x.src==='admin'?'เกณฑ์แอดมิน':'ค่ากลางอาชีพ (n='+x.n+')';
     return '<div class="csm-r"><div class="csm-h"><b>'+esc_(x.label)+'</b><span class="v">'+csFmt_(x.val)+' / '+csFmt_(x.base)+' · <span class="cs-pct '+csCls_(x.pct)+'">'+csFmt_(x.pct)+'%</span></span></div><div class="csm-bar"><i class="'+csCls_(x.pct)+'" style="width:'+w+'%"></i><u></u></div><div class="csm-s">100% = '+src+'</div></div>';
   }).join('');
-  h.innerHTML=hero+met+focus+'<div class="csm-list">'+rows+'</div><div class="q-note">แถบเต็มที่ '+cap+'% (ค่าจริงยังแสดงเป็นตัวเลข) · อัปเดต '+esc_(d.upd||'—')+(d.pages?' · จาก '+d.pages+' รูป':'')+'</div>'+'<a class="q-lnk" href="https://discord.com/channels/1485287241361129512/1566522538001956974" target="_blank" rel="noopener">ส่งรูปอัปเดตสเตตัส (เปิดห้องใน Discord)</a>';
+  h.innerHTML=hero+met+focus+'<div class="csm-list">'+rows+'</div><div class="q-note">แถบเต็มที่ '+cap+'% (ค่าจริงยังแสดงเป็นตัวเลข) · อัปเดต '+esc_(d.upd||'—')+(d.pages?' · จาก '+d.pages+' รูป':'')+'</div>';
 }
 function csTab(k){ _cs.tab=k; csRender(); }
 function csList_(d){
