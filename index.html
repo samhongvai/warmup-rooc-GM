@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261220a';
+  var WM_BUILD='20261220b';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -4168,7 +4168,7 @@ async function searchMain(){
 
   const keyOf=m=>mKey_(m.ign,m.char_id);
   const draw=()=>{
-    const byOrder=(a,b)=>String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0));
+    const byOrder=qCmp_;
     el.innerHTML=found.map(m=>{
       const k=keyOf(m), nm=String(m.ign||'').trim();
       const mine=_searchQueueRows.filter(r=>mKey_(r.member_name,r.character_id)===k).sort(byOrder);
@@ -4421,10 +4421,22 @@ function fmtSlots(start,count){
   }).join(', ');
 }
 
+/* ตัวเรียงคิวกลาง (20 ธ.ค. 69 · #ปัญหา ตารางแจกการ์ดประกาศผิดชื่อ): แถวคิวที่ queue_date ว่าง (คิวเติมท้ายรอบ) นับเป็นวันที่ของรอบปัจจุบัน = วันที่มากสุดของแถว pending/deferred ที่มีวันที่ · ไม่ให้แถววันที่ว่างแซงหัวคิวเพราะ '' < '2026-..' · ทุกที่ที่เรียงคิวต้องใช้ qCmp_ ตัวนี้ที่เดียว */
+var _qFillKey=null,_qFillVal='';
+function qFill_(){
+  if(_qFillKey!==_aucQueue||!_qFillVal){
+    _qFillKey=_aucQueue;var m='';
+    (_aucQueue||[]).forEach(function(r){var d=String(r.queue_date||''),st=String(r.status||'').toLowerCase();if(d&&(st==='pending'||st==='deferred')&&d>m)m=d});
+    _qFillVal=m;
+  }
+  return _qFillVal;
+}
+function qDate_(r){var d=String(r.queue_date||'');return d||qFill_()}
+function qCmp_(a,b){return qDate_(a).localeCompare(qDate_(b))||((+a.position||0)-(+b.position||0))}
 function getPendingQueue(){
   return _aucQueue
     .filter(r=>String(r.status||'').toLowerCase()==='pending')
-    .sort((a,b)=>String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0)));
+    .sort(qCmp_);
 }
 
 /* คิวของตารางแจก = คนที่ดึงไปแล้ววันนี้ (done · drawn_date = วันนี้) + คนที่รอ
@@ -4436,7 +4448,7 @@ function getDistQueue_(){
   const doneIds=new Set(_aucQueue.filter(isDoneToday).map(r=>String(r.character_id||'').trim()).filter(Boolean));
   return _aucQueue
     .filter(r=>{const st=String(r.status||'').toLowerCase();return isDoneToday(r)||(st==='pending'&&!doneIds.has(String(r.character_id||'').trim()))||(st==='deferred'&&/ขึ้นหัวคิว/.test(String(r.note||''))&&!doneIds.has(String(r.character_id||'').trim()))})
-    .sort((a,b)=>String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0)));
+    .sort(qCmp_);
 }
 function computeDistribution(){
   const rw=getRewardValues();
@@ -4531,12 +4543,12 @@ function auDrawnToday_(){
 /* คิวที่โดนข้ามเพราะชื่อซ้ำ — สคริปต์ในชีตมาร์คไว้เป็น duplicate */
 function auDuplicateQueue_(){
   return (_aucQueue||[]).filter(function(r){return String(r.status||'').toLowerCase()==='duplicate'})
-    .sort(function(a,b){return String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0))});
+    .sort(qCmp_);
 }
 /* คิวที่รอประมูลรอบถัดไป เรียงตามรอบแล้วตามเลขคิว */
 function auUpcomingQueue_(){
   return (_aucQueue||[]).filter(function(r){return String(r.status||'').toLowerCase()==='pending'})
-    .sort(function(a,b){return String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0))});
+    .sort(qCmp_);
 }
 
 function applyAutoWar(){
@@ -7040,7 +7052,7 @@ function qsInfo_(st){
 /* คิวที่รออยู่ทุกรอบ เรียงรอบเก่าก่อน แล้วตามเลขคิว — ลำดับเดียวกับที่หน้า Auction ใช้แจกจริง */
 function pendingLine_(){
   return _searchQueueRows.filter(r=>String(r.status).toLowerCase()==='pending')
-    .sort((a,b)=>String(a.queue_date).localeCompare(String(b.queue_date))||((+a.position||0)-(+b.position||0)));
+    .sort(qCmp_);
 }
 /** อันดับที่เหลือในแถวรอประมูล (นับข้ามรอบ) — null ถ้าไม่ได้ pending */
 function remainingQueueRank_(qRow){
