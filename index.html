@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261219a';
+  var WM_BUILD='20261220a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -5400,6 +5400,7 @@ function peTop_(){
   return `<div class="pe-bar">🟢 <b>โหมดแอดมิน</b> · กำลังแก้ผัง <b>${_mode==='OR'?'Overrun':'Guild League'}</b> · แก้หัวตี้ · ลา · ย้าย/สลับคน<span class="sp"></span>
       ${n?`<span class="pe-chg">แก้ไว้ ${n} จุด ยังไม่บันทึก</span>`:''}
       <button class="adm-btn" onclick="peResetAttend()" title="ล้างการลาทั้งหมด">🌙 All present</button>
+      ${(!n&&members.some(m=>m.hasOr))?`<button class="adm-btn" id="pe-copy-btn" onclick="peCopyFrom('${_mode==='OR'?'GL':'OR'}')" title="ทำผัง ${_mode==='OR'?'Overrun':'Guild League'} ให้เหมือนผัง ${_mode==='OR'?'Guild League':'Overrun'} (ยังไม่บันทึกจนกด Save)">📋 คัดลอกผังจาก ${_mode==='OR'?'GL':'OR'}</button>`:''}
       ${n?'<button class="adm-btn" onclick="peCancel()">Cancel</button>':''}
       <button class="adm-btn pri" onclick="peSave()"${n?'':' disabled'}>💾 Save${n?' ('+n+')':''}</button></div>
     <div class="pe-legend"><span>★ ตั้งเป็นหัวตี้</span><span>🌙 ลา · กดซ้ำเพื่อยกเลิก</span><span>✕ เอาคนลาออกจากตี้</span><span>⇄ เลือกคน แล้วกดคนอื่นเพื่อสลับ หรือกดช่องว่างเพื่อย้าย</span></div>
@@ -5506,6 +5507,71 @@ function peFromWeb_(o){
     ign:o.character_name||'',char_id:o.character_id||'',discord:o.discord_id||'',party:o.party_no||'',slot:o.slot||'',
     role:o.role||'',p_gl:o.party_no||'',s_gl:o.slot||'',r_gl:o.role||'',
     hasOr:('party_no_or' in o),p_or:o.party_no_or||'',s_or:o.slot_or||'',r_or:o.role_or||'',note:'',status:o.status||'',tag:o.tag||'',attend:o.attend||''};
+}
+/* 20 ธ.ค. 69 เจ้าของสั่ง: ปุ่ม "คัดลอกผังจาก GL / OR" — ทำผังของโหมดที่เปิดอยู่ให้เหมือนอีกชุดทั้งตี้และหัวตี้
+   ฝั่งเว็บอย่างเดียว: สร้างรายการ ops ชุดเดิม (remove → move → leader · รูปแบบเดียวกับที่ปุ่มมือสร้าง มี id/fp/p ให้ด่านกันบันทึกเก่าตรวจ)
+   แล้วโชว์เป็นร่างบนจอ ยังไม่บันทึก · แอดมินดู/แก้ต่อ แล้วกด Save เดิม (admPartySave ตรวจเพดาน 5 คน/สำรอง/ด่านกันบันทึกเก่า) หรือ Cancel ย้อนกลับ
+   ลำดับ remove ก่อน move ทั้งหมด ไม่ให้ตี้เกิน 5 ระหว่างทาง · ลำดับที่นั่ง (slot) เซิร์ฟเวอร์จัดเอง ผังเรียงหัวตี้ก่อนแล้ว A–Z อยู่แล้ว */
+function peCopyPlan_(list,src,dst){
+  const pk=src==='OR'?'p_or':'p_gl', rk=src==='OR'?'r_or':'r_gl';
+  const K=m=>String(m.char_id||('n:'+m.ign));
+  const P=v=>{const n=parseInt(v,10);return n>0?n:0};
+  const dead=m=>/^(ARCHIVED)$/i.test(String(m.status||'').trim());
+  const tgt=new Map(), srcLead={}, cnt={};
+  list.forEach(m=>{
+    const tp=dead(m)?0:P(m[pk]);
+    const tl=tp>0&&String(m[rk]||'')==='Leader';
+    tgt.set(m,{tp,tl});
+    if(tp>0){ cnt[tp]=(cnt[tp]||0)+1; if(tl&&!srcLead[tp])srcLead[tp]=m; }
+  });
+  const over=Object.keys(cnt).filter(k=>cnt[k]>5);
+  if(over.length)return {error:'ผัง '+src+' มี Party '+over.join(', ')+' เกิน 5 คน คัดลอกไม่ได้ · แก้ผังต้นทางก่อน'};
+  const rm=[],mv=[],ld=[],touched=new Set(); let moved=0,same=0;
+  list.forEach(m=>{
+    const t=tgt.get(m), tp=t.tp, cp=P(m.party), cl=cp>0&&String(m.role||'')==='Leader';
+    const isLeadTgt=srcLead[tp]===m;
+    if(tp===cp){
+      if(tp===0)return;
+      if(isLeadTgt&&!cl){ ld.push({t:'leader',p:tp,name:m.ign,id:K(m)}); touched.add(tp); }
+      else if(cl&&!srcLead[tp]){ /* ต้นทางไม่มีหัวตี้ แต่ปลายทางมี → เอาออกแล้วใส่กลับเป็นสมาชิก เพื่อล้างหัวตี้ */
+        rm.push({t:'remove',a:m.ign,id:K(m),p:cp}); mv.push({t:'move',a:m.ign,p:tp,id:K(m),fp:0}); touched.add(tp); moved++; }
+      else same++;
+      return;
+    }
+    moved++;
+    if(cp>0){ rm.push({t:'remove',a:m.ign,id:K(m),p:cp}); touched.add(cp); }
+    if(tp>0){ mv.push({t:'move',a:m.ign,p:tp,id:K(m),fp:0}); touched.add(tp); if(isLeadTgt)ld.push({t:'leader',p:tp,name:m.ign,id:K(m)}); }
+  });
+  /* ตี้ที่มีคนย้ายเข้า/ออก แล้วหัวตี้ต้นทางเป็นคนที่อยู่ตี้เดิมอยู่แล้ว แต่ปลายทางหัวตี้เป็นคนอื่น → ต้องมี leader op ด้วย (ครอบด้านบนแล้ว) */
+  return {ops:rm.concat(mv,ld),moved,same,parties:touched.size,leaders:ld.length,target:tgt};
+}
+function peCopyFrom(src){
+  if(!ADMIN||!EDIT())return;
+  src=src==='OR'?'OR':'GL';
+  const dst=_mode==='OR'?'OR':'GL';
+  const nm=x=>x==='OR'?'Overrun':'Guild League';
+  if(src===dst)return;
+  if(_pe.ops.length){ toast('มีการแก้ตี้ที่ยังไม่บันทึก · กด Save หรือ Cancel ก่อนคัดลอกผัง',null,true); return; }
+  if(!members.some(m=>m.hasOr)){ toast('ยังไม่มีผัง Overrun แยก · คัดลอกไม่ได้',null,true); return; }
+  const plan=peCopyPlan_(members,src,dst);
+  if(plan.error){ toast(plan.error,null,true); return; }
+  if(!plan.ops.length){ toast('ผัง '+nm(dst)+' เหมือนผัง '+nm(src)+' อยู่แล้ว · ไม่มีอะไรต้องเปลี่ยน'); return; }
+  const msg='คัดลอกผังตี้จาก '+nm(src)+' → '+nm(dst)+'\n\n'+
+    'ผัง '+nm(dst)+' ที่เห็นตอนนี้จะถูกเขียนทับให้เหมือนผัง '+nm(src)+' ทั้งหมด (ตี้ + หัวตี้)\n'+
+    '• คนที่ต้องย้าย/เข้า/ออก: '+plan.moved+' คน · ตี้ที่เปลี่ยน: '+plan.parties+' ตี้ · ตั้งหัวตี้ใหม่: '+plan.leaders+' ตี้\n'+
+    '• ผัง '+nm(src)+' ไม่ถูกแตะ · ยังไม่บันทึก — ดูผลบนหน้าจอก่อน แล้วกด Save (หรือ Cancel เพื่อย้อนกลับ)\n\nตกลงไหม?';
+  if(!confirm(msg))return;
+  peBegin_();
+  plan.target.forEach((t,m)=>{
+    const K=String(m.char_id||('n:'+m.ign)), np=t.tp?String(t.tp):'', nr=t.tp?(t.tl?'Leader':'Member'):'';
+    if(String(m.party||'')!==np||String(m.role||'')!==nr){
+      m.party=np; m.role=nr; if(!np)m.slot=''; if(np)peSetField_(m,np); _pe.dirty.add(K);
+    }
+  });
+  _pe.ops=plan.ops;   /* ต้องมี ops ก่อน applyMode ไม่งั้นผังร่างถูกทับด้วยค่าที่โหลดมา */
+  _pe.sel=null; _pe.swp=null;
+  applyMode(); renderParty();
+  toast('คัดลอกผังจาก '+nm(src)+' แล้ว (ร่าง ยังไม่บันทึก) · แก้ไขต่อได้ · กด Save เพื่อยืนยัน หรือ Cancel เพื่อย้อนกลับ');
 }
 async function peSave(){
   if(!_pe.ops.length)return;
