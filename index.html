@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261220b';
+  var WM_BUILD='20261220c';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1319,6 +1319,13 @@ body.is-admin .wr-adm{display:inline-block}
 .cp-lo{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
 .cp-lo h4{margin:0 0 6px;font-size:12px;color:var(--orange);letter-spacing:.05em}
 .cp-note{margin-top:10px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:12px}
+.cp-tb tr.cp-adm td{background:var(--card2);font-weight:700}
+.cp-out{margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.cp-out h4{margin:0 0 6px;font-size:13px;color:var(--orange)}
+.cp-out ul{margin:0;padding-left:20px;font-size:13px;line-height:1.7;list-style:disc outside}
+.cp-out li{display:list-item;list-style:disc outside}
+.cp-out li::marker{color:var(--orange)}
+.cp-out .cp-warn{margin:8px 0 0;font-size:11.5px;color:var(--muted);line-height:1.6}
 .cp-cut{display:flex;align-items:center;margin:5px 0;font-size:10.5px;font-weight:800}
 .cp-cut span{border-radius:999px;padding:1px 9px;border:1px solid;white-space:nowrap}
 .cp-cut::after{content:'';flex:1;height:1px;margin-left:8px}
@@ -3838,6 +3845,26 @@ function capWar_(){
 }
 
 /* 5 · การแจกรางวัล */
+/* 20261220c (เจ้าของสั่ง 20 ธ.ค.): แถว Auction Admin อยู่ในตาราง + ข้อความ 'ของรางวัลนอกคิวประมูล' ใต้ตาราง · ต้นทางเดียวกับมุมมอง Leftover (computeLeftoverPlan_ ช่อง 0 = Auction Admin)
+   ช่วงเศษที่ดึงได้เลย: หน้าเต็มว่าง = 'หน้า A-B' · เริ่ม/จบกลางหน้า = ระบุกล่อง 'หน้า N กล่อง x-y' (ตัวนับช่องเดียวกับตาราง: หน้าละ 4 กล่อง) */
+function fmtPageRange_(s,e){
+  if(!(s>=1)||e<s)return '';
+  const pa=Math.ceil(s/4),ba=((s-1)%4)+1,pb=Math.ceil(e/4),bb=((e-1)%4)+1;
+  const bx=(a,b)=>a===b?String(a):a+'-'+b;
+  if(pa===pb)return (ba===1&&bb===4)?'หน้า '+pa:'หน้า '+pa+' กล่อง '+bx(ba,bb);
+  const out=[];
+  if(ba>1)out.push('หน้า '+pa+' กล่อง '+bx(ba,4));
+  const f=ba>1?pa+1:pa, l=bb<4?pb-1:pb;
+  if(f<=l)out.push('หน้า '+(f===l?f:f+'-'+l));
+  if(bb<4)out.push('หน้า '+pb+' กล่อง '+bx(1,bb));
+  return out.join(' · ');
+}
+function distExtras_(dist,rw){
+  const plan=computeLeftoverPlan_(dist,rw);
+  if(!plan.length)return {admin:null,freeW:'',freeR:''};
+  const a=plan[0];
+  return {admin:a,freeW:fmtPageRange_(a.whiteStart+a.w,rw.white),freeR:fmtPageRange_(a.redStart+a.r,rw.white+rw.red)};
+}
 function capRewards_(){
   let dist=null,rw=null;
   try{dist=computeDistribution();rw=getRewardValues();}catch(e){}
@@ -3848,10 +3875,18 @@ function capRewards_(){
     return `<tr><td class="n">${i+1}</td><td><b>${esc_(r.name)}</b></td><td class="mu">Page${c.page}(${c.box})</td>
       <td class="n">${esc_(fmtSlots(r.wStart,r.white))}</td><td class="n">${esc_(fmtSlots(r.rStart,r.red))}</td>
       <td class="n">${r.done?'ดึงแล้ว':'รอ'}</td></tr>`;}).join('');
+  const ex=distExtras_(dist,rw);
+  const admRow=ex.admin?`<tr class="cp-adm"><td class="n">A</td><td><b>${esc_(GH_FIXED)}</b></td><td class="mu">-</td><td class="n">${esc_(fmtSlots(ex.admin.whiteStart,ex.admin.w))}</td><td class="n">${esc_(fmtSlots(ex.admin.redStart,ex.admin.r))}</td><td class="n">Admin</td></tr>`:'';
+  const outL=['ดวงดาว ทุกหน้า'];
+  const lbl=(n,t)=>n+(t.indexOf('กล่อง')>=0?' ':'')+t;
+  if(ex.freeW)outL.push(lbl('ขนนกขาว',ex.freeW));
+  if(ex.freeR)outL.push(lbl('ขนนกดำ/แดง',ex.freeR));
+  const outBox=`<div class="cp-out"><h4>ของรางวัลนอกคิวประมูล (ดึงได้เลย)</h4><ul>${outL.map(t=>`<li>${esc_(t)}</li>`).join('')}</ul><p class="cp-warn">ห้ามดึงประมูลของเพื่อนในคิวนะคะ ถ้าเกิดโดนทับให้เช็คก่อนว่าตัวเองดึงผิดไหม หากโดนทับจริงให้แจ้งป่าน</p></div>`;
   const w=_aucAutoWar||{};
   return capTop_('rewards',[rw.event_name,rw.rank,'แจก '+dist.n+' คน'].filter(Boolean).join(' · '),w.date?wDay_(w.date)+' '+String(w.date).slice(0,4):null,'ขาว '+dist.pW+'/คน · ดำแดง '+dist.pR+'/คน')
     +`<div class="cp-g5">${cards}</div>`
-    +`<div class="cp-g6 one"><table class="cp-tb"><thead><tr><th class="n">คิว</th><th>Name</th><th>Card Slot</th><th class="n">White</th><th class="n">Red / Black</th><th class="n">Status</th></tr></thead><tbody>${body}</tbody></table></div>`
+    +`<div class="cp-g6 one"><table class="cp-tb"><thead><tr><th class="n">คิว</th><th>Name</th><th>Card Slot</th><th class="n">White</th><th class="n">Red / Black</th><th class="n">Status</th></tr></thead><tbody>${body}${admRow}</tbody></table></div>`
+    +outBox
     +capFoot_(['เพดานต่อคนมาจาก Rewards_Ref']);
 }
 /* 5b · Leftover / Designated Auction — รูปแยกจากตารางแจกการ์ดปกติ (R-088 · 5 พ.ย.) */
