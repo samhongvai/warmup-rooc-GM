@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261220c';
+  var WM_BUILD='20261222a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -3636,6 +3636,24 @@ async function qBldSave(){
   }catch(e){ _qBld.busy=false; toast('บันทึกไม่สำเร็จ: '+e,null,true); renderQuotaAdmin(); }
 }
 
+/* 22 ธ.ค. R-232: ลำดับในตี้ = DPS บน · Bard/Gypsy ลำดับ 4 · Priest ลำดับ 5 · ที่ว่างบอกว่าขาดอาชีพอะไร */
+function partyRows_(list){
+  const isP=m=>['High Priest','Priest'].includes(classOf(m)), isB=m=>['Minstrel','Gypsy'].includes(classOf(m));
+  const byName=(a,b)=>(isLeaveNote(a)?1:0)-(isLeaveNote(b)?1:0)||nameCmp_(a.ign,b.ign);
+  const pri=list.filter(isP).sort(byName), bard=list.filter(isB).sort(byName);
+  const rank=m=>isP(m)?3:isB(m)?2:getType(classOf(m))==='All Rounder'?1:0;
+  const rest=list.filter(m=>m!==pri[0]&&m!==bard[0]).sort((a,b)=>rank(a)-rank(b)||nameCmp_(a.ign,b.ign));
+  const miss=[]; if(list.length){ if(!bard.length)miss.push('Bard/Gypsy'); if(!pri.length)miss.push('Priest'); }
+  let free=Math.max(0,5-list.length);
+  let np=null,nb=null;
+  if(!pri.length&&free){np={need:miss.includes('Priest')?'Priest':''};free--;}
+  if(!bard.length&&free){nb={need:miss.includes('Bard/Gypsy')?'Bard/Gypsy':''};free--;}
+  const rows=rest.map(m=>({m}));
+  while(free-->0)rows.push({need:''});
+  if(bard[0])rows.push({m:bard[0]}); else if(nb)rows.push(nb);
+  if(pri[0])rows.push({m:pri[0]}); else if(np)rows.push(np);
+  return {rows,miss};
+}
 function renderPartyBoard(){
   const pts={};members.forEach(m=>{if(!m.party)return;if(!pts[m.party])pts[m.party]=[];pts[m.party].push(m)});
   /* 13 ต.ค.: แสดงครบ 16 ตี้เสมอ — ตี้ที่ไม่มีใครเลย (เช่น 11 กับ 12) ยังต้องขึ้นเป็นช่องว่างให้แอดมินย้ายคนเข้าได้ */
@@ -3660,8 +3678,12 @@ function renderPartyBoard(){
     const isM=isMain;
     /* หัวตี้อยู่บนสุด ที่เหลือเรียงชื่อ A–Z */
     const isLead_=m=>(m.role||'')==='Leader'?0:1;
-    const sortedMembers=[...pts[p]].sort((a,b)=>isLead_(a)-isLead_(b)||nameCmp_(a.ign,b.ign));
-    const pmHtml=sortedMembers.map(m=>{
+    const pr_=partyRows_(pts[p]);
+    const sortedMembers=pr_.rows.filter(r=>r.m).map(r=>r.m);
+    const pmHtml=pr_.rows.map(r=>{
+      if(!r.m){const lbl=r.need?'ขาด '+r.need:'ว่าง';
+        return EDIT()?`<div class="pe-empty${_pe.sel?' pe-cand':''}" data-need="${r.need}" onclick="peTapEmpty('${p}')">${_pe.sel?'+ ย้ายมาช่องนี้':lbl}</div>`:`<div class="pe-empty pe2-ro" data-need="${r.need}">${lbl}</div>`;}
+      const m=r.m;
       const cls=classOf(m);const type=getType(cls),tb=typeBar(type);
       const sub=isAlt(m);const leave=isLeaveNote(m);
       const isLead=(m.role||'')==='Leader';
@@ -3680,8 +3702,8 @@ function renderPartyBoard(){
     const away=sortedMembers.filter(x=>isLeaveNote(x)).length;
     const noLead=EDIT()&&!pts[p].some(x=>(x.role||'')==='Leader');
     const leadAway=EDIT()&&pts[p].some(x=>(x.role||'')==='Leader'&&isLeaveNote(x));
-    const empties=EDIT()?Array.from({length:Math.max(0,5-pts[p].length)},()=>`<div class="pe-empty${_pe.sel?' pe-cand':''}" onclick="peTapEmpty('${p}')">${_pe.sel?'+ ย้ายมาช่องนี้':'ช่องว่าง'}</div>`).join(''):'';
-    return`<div class="pc"><div class="pc-head ${isM?'ph-main':'ph-sec'}"><span class="pn">Party ${p}</span>${noLead?'<span class="pe-warn">⚠ ไม่มีหัวตี้</span>':''}${leadAway?'<span class="pe-warn">⚠ หัวตี้ลา</span>':''}<span class="pc-cnt num ${here>=5?'full':''}">${here}/5${away?`<i class="pc-away" title="ลาวันนี้ ${away} คน">🌙${away}</i>`:''}</span>${EDIT()?`<button class="pe-swp${_pe.swp===String(p)?' on':(_pe.swp?' cand':'')}" title="สลับทั้งตี้" onclick="peSwapParty('${p}')">⇄</button>`:''}</div><div class="pm-body">${pmHtml}${empties}${(!EDIT()&&!pts[p].length)?'<div class="pm-vacant">ว่างทั้งตี้</div>':''}</div></div>`;
+    const empties='';
+    return`<div class="pc"><div class="pc-head ${isM?'ph-main':'ph-sec'}"><span class="pn">Party ${p}</span>${noLead?'<span class="pe-warn">⚠ ไม่มีหัวตี้</span>':''}${pr_.miss.filter(x=>!pr_.rows.some(r=>r.need===x)).map(x=>`<span class="pe-warn">ขาด ${x}</span>`).join('')}${leadAway?'<span class="pe-warn">⚠ หัวตี้ลา</span>':''}<span class="pc-cnt num ${here>=5?'full':''}">${here}/5${away?`<i class="pc-away" title="ลาวันนี้ ${away} คน">🌙${away}</i>`:''}</span>${EDIT()?`<button class="pe-swp${_pe.swp===String(p)?' on':(_pe.swp?' cand':'')}" title="สลับทั้งตี้" onclick="peSwapParty('${p}')">⇄</button>`:''}</div><div class="pm-body">${pmHtml}${empties}${(!EDIT()&&!pts[p].length)?'<div class="pm-vacant">ว่างทั้งตี้</div>':''}</div></div>`;
   }).join('');
   const secMax=secPts.length?secPts[secPts.length-1]:null;
   const secLabel=secMax?`Party 9–${secMax}`:'Party 9+';
@@ -3724,9 +3746,9 @@ function capParty_(){
   const total=members.filter(m=>m.party).length;
   const lv=members.filter(m=>m.party&&isLeaveNote(m)).length;
   const grid=list=>list.map(p=>{
-    const ms=[...pts[p]].sort((a,b)=>lead_(a)-lead_(b)||nameCmp_(a.ign,b.ign));
-    const here=ms.filter(x=>!isLeaveNote(x)).length;
-    const rows=ms.map(m=>{const c=classOf(m),ab=isLeaveNote(m);
+    const pr_=partyRows_(pts[p]);
+    const here=pts[p].filter(x=>!isLeaveNote(x)).length;
+    const rows=pr_.rows.map(r=>{ if(!r.m)return `<div class="cp-m"><i class="cp-bar"></i><span class="cp-n" style="opacity:.6">${r.need?'ขาด '+r.need:'ว่าง'}</span></div>`; const m=r.m,c=classOf(m),ab=isLeaveNote(m);
       return `<div class="cp-m${ab?' lv':''}"><i class="cp-bar ${tb_(getType(c))}"></i><span class="cp-n">${esc_(m.ign)}</span><span class="cp-c">${esc_(c)}</span>${(m.role||'')==='Leader'?'<i class="cp-ld">★</i>':''}${ab?'<i class="cp-mn">🌙</i>':''}</div>`;}).join('');
     return `<div class="cp-c1"><div class="cp-h"><b>Party ${p}</b><span>${here}/5</span></div>${rows}</div>`;}).join('');
   const mode=_mode==='OR'?'Overrun':'Guild League';
@@ -3845,7 +3867,7 @@ function capWar_(){
 }
 
 /* 5 · การแจกรางวัล */
-/* 20261220c (เจ้าของสั่ง 20 ธ.ค.): แถว Auction Admin อยู่ในตาราง + ข้อความ 'ของรางวัลนอกคิวประมูล' ใต้ตาราง · ต้นทางเดียวกับมุมมอง Leftover (computeLeftoverPlan_ ช่อง 0 = Auction Admin)
+/* 20261222a (เจ้าของสั่ง 20 ธ.ค.): แถว Auction Admin อยู่ในตาราง + ข้อความ 'ของรางวัลนอกคิวประมูล' ใต้ตาราง · ต้นทางเดียวกับมุมมอง Leftover (computeLeftoverPlan_ ช่อง 0 = Auction Admin)
    ช่วงเศษที่ดึงได้เลย: หน้าเต็มว่าง = 'หน้า A-B' · เริ่ม/จบกลางหน้า = ระบุกล่อง 'หน้า N กล่อง x-y' (ตัวนับช่องเดียวกับตาราง: หน้าละ 4 กล่อง) */
 function fmtPageRange_(s,e){
   if(!(s>=1)||e<s)return '';
@@ -7711,12 +7733,12 @@ function enhance(){
     if(edit){
       qa('.pe-empty',body).forEach(function(e){
         e.classList.add('pe2-add'); e.setAttribute('role','button'); e.tabIndex=0;
-        e.innerHTML=_pe.sel?'＋ ย้ายมาช่องนี้':'＋ เพิ่มคน';
+        var nd=e.getAttribute('data-need'); e.innerHTML=_pe.sel?'＋ ย้ายมาช่องนี้':(nd?'ขาด '+nd+' · ＋ เพิ่ม':'＋ เพิ่มคน');
         e.onclick=function(){ if(Date.now()-lastDrag<350)return; addTo(pn); };
         e.onkeydown=function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); addTo(pn); } };
       });
     } else {
-      var need=5-rows.length; for(var i=0;i<need;i++)body.insertAdjacentHTML('beforeend','<div class="pe-empty pe2-ro">ว่าง</div>');
+      var need=5-rows.length-qa('.pe-empty',body).length; for(var i=0;i<need;i++)body.insertAdjacentHTML('beforeend','<div class="pe-empty pe2-ro">ว่าง</div>');
     }
   });
   if(edit){
