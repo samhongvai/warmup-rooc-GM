@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('RE
   /* 5 ธ.ค. 69 #พัฒนา: เดิมโหลดหน้าเต็ม 528KB ซ้ำ 2 รอบทุกครั้งที่เปิด (ทำให้หน้าแรก/ล็อกอินหน่วง) → เหลือขอไฟล์เล็ก v.txt 1 ครั้งหลังหน้าโหลดเสร็จ 6 วิ · เปลี่ยน index.html ต้องเปลี่ยนเลข WM_BUILD ในบรรทัดนี้กับไฟล์ v.txt เป็นค่าเดียวกันในคอมมิตเดียวกัน */
   if(window.__WARMUP_ADMIN__||location.hostname!=='samhongvai.github.io'||new URLSearchParams(location.search).has('demo'))return;
   if(sessionStorage.getItem('wm_selfupd'))return;
-  var WM_BUILD='20261222a';
+  var WM_BUILD='20261227a';
   setTimeout(function(){
     var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
     fetch(base+'v.txt?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -4400,11 +4400,21 @@ function onAucEventType(){
   onAucRank();
 }
 
+function rewardCardAt_(row, ymd) {
+  var raw=String(row.card==null?'':row.card).trim(), prior=String(row.previous_card==null?'':row.previous_card).trim(), from=String(row.card_effective_from==null?'':row.card_effective_from).trim();
+  if(!/^\d+$/.test(raw)||Number(raw)<=0) return null;
+  if(!prior&&!from) return Number(raw);
+  if(!/^\d+$/.test(prior)||Number(prior)<=0||!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd||''))) return null;
+  var d=new Date(from+'T00:00:00Z'), t=new Date(ymd+'T00:00:00Z');
+  if(!isFinite(d.getTime())||!isFinite(t.getTime())||d.toISOString().slice(0,10)!==from||t.toISOString().slice(0,10)!==ymd) return null;
+  return ymd<from?Number(prior):Number(raw);
+}
+function rewardRowAt_(row,ymd){if(!row)return null;var card=rewardCardAt_(row,ymd);return card===null?null:{...row,card};}
 function getCurrentReward(){
   const evt=document.getElementById('auc-event-type').value;
   const raw=document.getElementById('auc-event-rank').value||'';
   const [rank,cross,grp]=raw.split('|');
-  return _aucRewardsRef.find(r=>r.event_type===evt&&String(r.rank)===rank&&r.cross_server===cross&&(r.group||'')===(grp||''))||null;
+  return rewardRowAt_(_aucRewardsRef.find(r=>r.event_type===evt&&String(r.rank)===rank&&r.cross_server===cross&&(r.group||'')===(grp||'')),(_aucAutoWar&&_aucAutoWar.date)||auISO_(new Date()));
 }
 
 function onAucRank(){
@@ -4738,6 +4748,7 @@ function auBuildForecast_(today,rows){
     var r=_aucRewardsRef[n];
     if(r.event_type===ev&&String(r.rank)===String(rank)&&r.cross_server===cross&&(r.group||'')===(grp||'')){base=r;break}
   }
+  base=rewardRowAt_(base,target);
   if(!base)return null;
   var mul=(ev==='Guild League')?2:1;
   var bc=+base.card||0;
@@ -5324,7 +5335,7 @@ function renderMatchResult(){
   const seg=(arr,cur,fn)=>`<div class="mr-seg">`+arr.map(([v,t])=>
     `<button class="${String(v)===String(cur)?'on':''}" onclick="${fn(v)}">${esc_(t)}</button>`).join('')+`</div>`;
   /* ของรางวัลของฟอร์มนี้ = คิดจาก Tier + Server Type ที่เลือกในฟอร์ม ไม่ใช่ของวอที่ระบบประมูลเลือกอยู่ (เดิมดึงผิดแถว) */
-  const mrBase=_aucRewardsRef.find(r=>r.event_type==='Guild League'&&String(r.rank)===String(G.rank)&&r.cross_server===G.cross);
+  const mrBase=rewardRowAt_(_aucRewardsRef.find(r=>r.event_type==='Guild League'&&String(r.rank)===String(G.rank)&&r.cross_server===G.cross),G.date);
   const mrRow=_glLog.find(x=>x.date===G.date);
   let mul=parseFloat(mrRow&&mrRow.mul), mulSrc='ตามผลวอที่บันทึกไว้';
   if(!(isFinite(mul)&&mul>0)){
